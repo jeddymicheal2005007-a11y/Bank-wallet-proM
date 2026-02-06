@@ -1,0 +1,400 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Transfer Successful | [Your App Name]</title>
+<link href="https://fonts.googleapis.com/css2?family=Roboto:wght@300;400;500;700;900&display=swap" rel="stylesheet">
+<style>
+    /* VARIABLES (Consistent) */
+    :root {
+        --primary: #4CAF50; /* Professional Green */
+        --primary-hover: #43A047;
+        --bg-dark: #0f1115; /* Main dark background */
+        --surface: #1e2126; /* Content background */
+        --surface-light: #2c3035;
+        --text-main: #ffffff;
+        --text-muted: #a0a0a0;
+        --border: #3c4149;
+        --radius: 10px;
+        --red-alert: #e53935;
+    }
+
+    /* BASE STYLING & RESET */
+    * {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+        outline: none;
+        -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+        background-color: var(--bg-dark);
+        font-family: 'Roboto', sans-serif;
+        height: 100vh;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        color: var(--text-main);
+        /* --- REMOVED overflow: hidden; --- */
+    }
+
+    /* --- PRELOADER STYLES --- */
+    #receipt-preloader {
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        background-color: var(--bg-dark); 
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        align-items: center;
+        z-index: 2000;
+        opacity: 1;
+        transition: opacity 0.8s ease-out, visibility 0.8s;
+        visibility: visible;
+    }
+
+    .spinner-box {
+        border: 5px solid rgba(255, 255, 255, 0.2);
+        border-top-color: var(--primary);
+        border-radius: 50%;
+        width: 60px;
+        height: 60px;
+        animation: spin 1.5s linear infinite;
+        margin-bottom: 20px;
+    }
+    
+    @keyframes spin {
+        to { transform: rotate(360deg); }
+    }
+    
+    .spinner-text {
+        font-size: 18px;
+        font-weight: 500;
+        color: var(--text-main);
+    }
+    /* --- END PRELOADER STYLES --- */
+
+    /* APP FRAME - MODIFIED FOR SCROLLING */
+    .app {
+        width: 100%;
+        max-width: 400px;
+        height: 100%;
+        max-height: 850px;
+        background-color: var(--bg-dark);
+        position: relative;
+        display: flex;
+        flex-direction: column;
+        /* Removed justify-content: space-between; */
+        box-shadow: 0 0 30px rgba(0, 0, 0, 0.5);
+    }
+    
+    /* FADE-IN ANIMATION FOR THE ENTIRE CONTENT */
+    @keyframes fadeInSmooth {
+        from { opacity: 0; transform: translateY(10px); }
+        to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* MAIN CONTENT AREA - THIS IS THE SCROLLABLE PART */
+    .main-content {
+        animation: fadeInSmooth 1.2s ease-out forwards; 
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        padding: 40px 20px 20px;
+        flex-grow: 1;
+        opacity: 0; 
+        /* --- ALLOW VERTICAL SCROLLING FOR CONTENT --- */
+        overflow-y: auto; 
+    }
+
+    /* SUCCESS CHECKMARK ICON */
+    .success-icon-container {
+        width: 120px;
+        height: 120px;
+        position: relative;
+        margin-bottom: 30px;
+        flex-shrink: 0; /* Prevent icon from shrinking */
+    }
+
+    .success-circle {
+        fill: none;
+        stroke: var(--primary);
+        stroke-width: 4;
+        stroke-dasharray: 283; 
+        stroke-dashoffset: 283;
+        animation: drawCircle 1s cubic-bezier(0.65, 0, 0.45, 1) forwards;
+    }
+
+    .success-path {
+        fill: none;
+        stroke: var(--primary);
+        stroke-width: 4;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+        stroke-dasharray: 100;
+        stroke-dashoffset: 100;
+        animation: drawCheck 0.6s cubic-bezier(0.65, 0, 0.45, 1) 0.8s forwards; 
+    }
+
+    @keyframes drawCircle {
+        to { stroke-dashoffset: 0; }
+    }
+
+    @keyframes drawCheck {
+        to { stroke-dashoffset: 0; }
+    }
+
+    /* MESSAGES */
+    .title {
+        font-size: 30px;
+        font-weight: 900;
+        margin-bottom: 15px;
+        color: var(--primary);
+        text-align: center;
+        flex-shrink: 0;
+    }
+
+    .amount {
+        font-size: 38px;
+        font-weight: 900;
+        color: var(--text-main);
+        margin-bottom: 30px;
+        flex-shrink: 0;
+    }
+
+    .detail-box {
+        width: 100%;
+        max-width: 350px;
+        background-color: var(--surface);
+        border-radius: var(--radius);
+        padding: 20px;
+        margin-top: 20px;
+        margin-bottom: 30px; /* Add extra space before footer */
+        flex-shrink: 0;
+    }
+
+    .detail-row {
+        display: flex;
+        justify-content: space-between;
+        padding: 8px 0;
+        border-bottom: 1px dashed var(--border);
+        font-size: 14px;
+    }
+    
+    .detail-row:last-child {
+        border-bottom: none;
+        padding-bottom: 0;
+    }
+
+    .detail-label {
+        color: var(--text-muted);
+        font-weight: 400;
+    }
+
+    .detail-value {
+        color: var(--text-main);
+        font-weight: 500;
+        text-align: right;
+        max-width: 60%;
+        word-break: break-word; 
+    }
+    
+    /* CTA BUTTON - FIXED AT THE BOTTOM */
+    .footer-area {
+        padding: 20px;
+        flex-shrink: 0; /* Ensures it doesn't shrink when content scrolls */
+        background-color: var(--surface); /* Gives a solid background */
+        border-top: 1px solid var(--border);
+    }
+    
+    .cta-button {
+        display: block;
+        width: 100%;
+        padding: 15px;
+        background-color: var(--primary);
+        color: var(--bg-dark); 
+        border: none;
+        border-radius: var(--radius);
+        font-size: 16px;
+        font-weight: 900; 
+        cursor: pointer;
+        transition: background-color 0.2s;
+    }
+    .cta-button:hover {
+        background-color: var(--primary-hover);
+    }
+</style>
+</head>
+
+<body>
+
+<div id="receipt-preloader">
+    <div class="spinner-box"></div>
+    <div class="spinner-text">
+        Hold on while we generate your receipt...
+    </div>
+</div>
+
+<div class="app">
+    
+    <div class="main-content" id="receipt-content">
+
+        <div class="success-icon-container">
+            <svg viewBox="0 0 100 100">
+                <circle cx="50" cy="50" r="45" class="success-circle"/>
+                <path d="M30 50 L45 65 L70 35" class="success-path"/>
+            </svg>
+        </div>
+
+        <div class="title">
+            Transfer Successful!
+        </div>
+        
+        <div class="amount" id="final-amount">
+            ₦0.00 </div>
+        
+        <div class="subtitle" style="color: var(--text-muted); font-weight: 500; text-align: center;">
+            The payment has been processed and your funds are on the way.
+        </div>
+
+        <div class="detail-box">
+            <div class="detail-row">
+                <span class="detail-label">Status</span>
+                <span class="detail-value" style="color: var(--primary);">Completed</span>
+            </div>
+            <div class="detail-row">
+                <span class="detail-label">Recipient Bank</span>
+                <span class="detail-value" id="recipient-bank">Loading...</span> </div>
+            <div class="detail-row">
+                <span class="detail-label">Recipient Name</span>
+                <span class="detail-value" id="recipient-name">Loading...</span> </div>
+            <div class="detail-row">
+                <span class="detail-label">Recipient Account</span>
+                <span class="detail-value" id="recipient-account">Loading...</span> </div>
+            <div class="detail-row">
+                <span class="detail-label">Date & Time</span>
+                <span class="detail-value" id="current-datetime"></span>
+            </div>
+            <div class="detail-row">
+                <span class="detail-label">Transaction Ref</span>
+                <span class="detail-value" id="transaction-ref"></span> </div>
+            <div class="detail-row">
+                <span class="detail-label">Service Charge</span>
+                <span class="detail-value">₦15.00</span> 
+            </div>
+             <div class="detail-row" style="border-bottom: none;">
+                <span class="detail-label">Payment Method</span>
+                <span class="detail-value">Secure Wallet</span> 
+            </div>
+        </div>
+        </div>
+    
+    <div class="footer-area">
+        <button class="cta-button" onclick="window.location.href='dashboard.html'">
+            BACK TO DASHBOARD
+        </button>
+    </div>
+
+</div>
+
+<script>
+    // --- Configuration ---
+    // Randomize the wait time between 12 and 13 seconds
+    const PRELOADER_DURATION_MS = Math.floor(Math.random() * (13000 - 12000 + 1)) + 12000; 
+
+    // --- DOM Elements ---
+    const preloaderElement = document.getElementById('receipt-preloader');
+    
+    // --- Utility Functions ---
+
+    // Utility function to format currency
+    function formatCurrency(amount) {
+        // Ensure the amount is treated as a number
+        const numAmount = parseInt(amount) || 0;
+        return numAmount.toLocaleString('en-NG', { 
+            style: 'currency', 
+            currency: 'NGN', 
+            minimumFractionDigits: 2,
+            maximumFractionDigits: 2
+        }).replace('NGN', '₦');
+    }
+
+    // Function to generate a simple date and time string
+    function getCurrentDateTime() {
+        const now = new Date();
+        const date = now.toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' });
+        const time = now.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', hour12: true });
+        return `${date} at ${time}`;
+    }
+
+    // Function to generate a random reference number
+    function generateReference() {
+        const digits = Math.floor(1000000000 + Math.random() * 9000000000);
+        return `REF-${digits}`;
+    }
+    
+    // Function to load and display transaction data from localStorage
+    function loadTransactionDetails() {
+        // Retrieve stored data from the previous page's state/session
+        const storedAmount = localStorage.getItem('pendingWithdrawalAmount');
+        const storedBank = localStorage.getItem('bankWalletSelectedBank');
+        const storedName = localStorage.getItem('bankWalletName');
+        const storedAccount = localStorage.getItem('bankWalletAccount');
+
+        // --- Detail Elements ---
+        const finalAmountElement = document.getElementById('final-amount');
+        const recipientBankElement = document.getElementById('recipient-bank');
+        const recipientNameElement = document.getElementById('recipient-name');
+        const recipientAccountElement = document.getElementById('recipient-account');
+        const transactionRefElement = document.getElementById('transaction-ref');
+        const currentDateTimeElement = document.getElementById('current-datetime');
+
+        // 1. Set Amount
+        if (storedAmount) {
+            finalAmountElement.textContent = formatCurrency(storedAmount);
+        } else {
+            finalAmountElement.textContent = '₦0.00';
+        }
+        
+        // 2. Set Recipient Details
+        // Using fallback values for demonstration if localStorage is empty
+        recipientBankElement.textContent = storedBank || 'Moniepoint Microfinance Bank';
+        recipientNameElement.textContent = storedName || 'PHILOMINA EGBE AGBO';
+        recipientAccountElement.textContent = storedAccount || '5159145601';
+
+        // 3. Set Date, Time, and Reference
+        currentDateTimeElement.textContent = getCurrentDateTime();
+        transactionRefElement.textContent = generateReference();
+        
+        // Clean up the pending amount item from storage after successful display
+        localStorage.removeItem('pendingWithdrawalAmount');
+    }
+
+    // --- Core Initialization Function ---
+    function initReceiptPage() {
+        // 1. Load the data into the hidden receipt elements
+        loadTransactionDetails();
+
+        // 2. Wait for the specified duration (12-13 seconds)
+        setTimeout(() => {
+            // 3. Hide the preloader with a fade effect
+            preloaderElement.style.opacity = 0;
+            
+            // 4. After the fade, completely remove the preloader and show the receipt content
+            setTimeout(() => {
+                preloaderElement.style.display = 'none';
+            }, 800); // This delay matches the CSS transition time (0.8s)
+            
+        }, PRELOADER_DURATION_MS); // The 12-13 second wait
+    }
+
+    // Start the process when the DOM content is fully loaded
+    window.addEventListener('load', initReceiptPage);
+</script>
+</body>
+</html>

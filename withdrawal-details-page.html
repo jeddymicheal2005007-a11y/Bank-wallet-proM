@@ -1,0 +1,465 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Secure Withdrawal Details & Purchase</title>
+<link href="https://fonts.googleapis.com/css2?family=Roboto:wght@300;400;500;700&display=swap" rel="stylesheet">
+<style>
+    /* VARIABLES (Reused from previous pages) */
+    :root {
+        --primary: #4CAF50; /* Professional Green */
+        --primary-hover: #43A047;
+        --bg-dark: #0f1115; 
+        --surface: #1e2126; /* Content background */
+        --surface-light: #2c3035;
+        --text-main: #ffffff;
+        --text-muted: #a0a0a0;
+        --border: #3c4149;
+        --radius: 8px; 
+        --red-alert: #e53935;
+        --input-bg: #1c1f24; 
+        --gray-disabled: #545b63; 
+        --accent-blue: #43A047; /* Added for spinner */
+    }
+
+    /* BASE STYLING & RESET */
+    * {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+        outline: none;
+        -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+        background-color: var(--bg-dark);
+        font-family: 'Roboto', sans-serif;
+        height: 100vh;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        color: var(--text-main);
+        overflow: hidden;
+    }
+
+    /* APP FRAME */
+    .app {
+        width: 100%;
+        max-width: 400px;
+        height: 100%;
+        max-height: 850px;
+        background-color: var(--bg-dark);
+        position: relative;
+        display: flex;
+        flex-direction: column;
+        box-shadow: 0 0 30px rgba(0, 0, 0, 0.5);
+    }
+    
+    /* NEW: FADE-IN ANIMATION */
+    @keyframes fadeInSmooth {
+        from { opacity: 0; transform: translateY(10px); }
+        to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* HEADER */
+    .app-header {
+        background-color: var(--surface);
+        padding: 15px 20px;
+        border-bottom: 1px solid var(--border);
+        display: flex;
+        align-items: center;
+        justify-content: flex-start; 
+        animation: fadeInSmooth 0.8s ease-out forwards;
+        opacity: 0; 
+    }
+    .app-header .title-group {
+        display: flex;
+        align-items: center;
+    }
+    .app-header svg {
+        width: 30px;
+        height: 30px;
+        fill: var(--primary);
+        margin-right: 10px;
+    }
+    .app-header h2 {
+        font-size: 18px;
+        font-weight: 700;
+    }
+    
+    /* MAIN CONTENT */
+    .main-content {
+        flex-grow: 1;
+        overflow-y: auto;
+        padding: 25px 20px;
+        animation: fadeInSmooth 0.8s ease-out 0.2s forwards;
+        opacity: 0; 
+    }
+    
+    .section-title {
+        font-size: 16px;
+        font-weight: 500;
+        color: var(--text-muted);
+        margin-bottom: 15px;
+        text-align: left;
+    }
+
+    /* INPUT GROUP STYLING */
+    .input-group { margin-bottom: 20px; }
+    
+    .input-group label {
+        display: block;
+        font-size: 12px;
+        color: var(--text-muted);
+        margin-bottom: 5px;
+        font-weight: 500;
+        text-transform: uppercase;
+    }
+
+    /* Common Input/Select Style */
+    .custom-input, .custom-select {
+        width: 100%;
+        padding: 15px;
+        background-color: var(--input-bg);
+        border: 1px solid var(--border);
+        border-radius: var(--radius);
+        color: var(--text-main);
+        font-size: 16px;
+        transition: border-color 0.2s, box-shadow 0.2s;
+        box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.2);
+    }
+    
+    .custom-input:focus, .custom-select:focus {
+        border-color: var(--primary);
+        box-shadow: 0 0 0 2px rgba(76, 175, 80, 0.5);
+    }
+    
+    .custom-input::placeholder { color: var(--text-muted); }
+
+    /* Specific Select Styling for Dropdown Arrow */
+    .select-wrapper { position: relative; }
+    .select-wrapper::after {
+        content: '▼'; 
+        position: absolute;
+        top: 50%;
+        right: 15px;
+        transform: translateY(-50%);
+        color: var(--text-muted);
+        font-size: 10px;
+        pointer-events: none;
+    }
+    .custom-select {
+        -webkit-appearance: none;
+        -moz-appearance: none;
+        appearance: none;
+        padding-right: 35px; 
+    }
+
+    /* Read-only field styling */
+    .custom-input[readonly] {
+        background-color: var(--surface); 
+        color: var(--primary);
+        font-weight: 500;
+        border: 1px dashed var(--border);
+    }
+
+    /* FOOTER/CTA AREA (Secure Payment Section) */
+    .footer-area {
+        background-color: var(--surface);
+        border-top: 1px solid var(--border);
+        padding: 20px;
+        flex-shrink: 0;
+        animation: fadeInSmooth 0.8s ease-out 0.4s forwards;
+        opacity: 0; 
+    }
+    
+    .secure-note {
+        font-size: 12px;
+        color: var(--text-muted);
+        margin-bottom: 15px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+    }
+    .secure-note svg {
+        width: 14px;
+        height: 14px;
+        fill: var(--primary);
+        margin-right: 5px;
+    }
+
+    /* CTA Button */
+    .cta-button {
+        display: block;
+        width: 100%;
+        padding: 15px;
+        background-color: var(--primary);
+        color: var(--text-main);
+        border: none;
+        border-radius: var(--radius);
+        font-size: 16px;
+        font-weight: 600;
+        cursor: pointer;
+        transition: background-color 0.2s;
+    }
+    .cta-button:hover:not(:disabled) {
+        background-color: var(--primary-hover);
+    }
+    .cta-button:disabled {
+        background-color: var(--gray-disabled);
+        opacity: 0.7;
+        cursor: not-allowed;
+    }
+
+    /* NEW: REDIRECTION MODAL STYLES */
+    .modal { 
+        position: fixed; top: 0; left: 0; width: 100%; height: 100%; 
+        background-color: rgba(0, 0, 0, 0.8); display: none; align-items: center; 
+        justify-content: center; z-index: 9999; backdrop-filter: blur(4px); 
+        opacity: 0; transition: opacity 0.3s ease; 
+    }
+    .modal.active { display: flex; opacity: 1; }
+    
+    .modal-content { 
+        background: var(--surface); padding: 30px; border-radius: var(--radius); 
+        margin: 20px; max-width: 300px; text-align: center; 
+        display: flex; flex-direction: column; align-items: center;
+        border-top: 5px solid var(--accent-blue);
+    }
+
+    .spinner { 
+        border: 4px solid var(--border); 
+        border-top: 4px solid var(--accent-blue); 
+        border-radius: 50%; 
+        width: 40px; 
+        height: 40px; 
+        animation: spin 1.5s linear infinite; 
+        margin-bottom: 15px; 
+    }
+
+    @keyframes spin {
+        0% { transform: rotate(0deg); }
+        100% { transform: rotate(360deg); }
+    }
+    
+    .modal-content p {
+        font-weight: 700; 
+        color: var(--text-main); 
+        font-size: 15px;
+    }
+
+</style>
+</head>
+
+<body>
+<div class="app">
+    
+    <div class="app-header">
+        <div class="title-group">
+            <svg viewBox="0 0 64 64">
+                <path d="M32 2L4 14v4h56v-4z M4 52h56v6H4z M10 30v20h6V30z M20 30v20h6V30z M30 30v20h6V30z M40 30v20h6V30z M2 24h60v6H2z"/>
+            </svg>
+            <h2>Secure Code Purchase</h2>
+        </div>
+        </div>
+
+    <div class="main-content">
+        
+        <div class="section-title">
+            Select your bank and enter details to initiate the code purchase transfer.
+        </div>
+        
+        <div class="input-group">
+            <label for="bank-list">Sender Bank (Transferring From)</label>
+            <div class="select-wrapper">
+                <select id="bank-list" class="custom-select">
+                    <option value="" disabled selected>Select Your Bank</option>
+                    
+                    <optgroup label="Commercial Banks">
+                        <option value="access">Access Bank PLC</option>
+                        <option value="citibank">Citibank Nigeria Limited</option>
+                        <option value="ecobank">Ecobank Nigeria</option>
+                        <option value="fidelity">Fidelity Bank PLC</option>
+                        <option value="firstbank">First Bank of Nigeria PLC</option>
+                        <option value="fcmb">First City Monument Bank (FCMB)</option>
+                        <option value="gtb">Guaranty Trust Bank (GTBank)</option>
+                        <option value="heritage">Heritage Bank PLC</option>
+                        <option value="jaiz">Jaiz Bank (Non-Interest)</option>
+                        <option value="keystone">Keystone Bank</option>
+                        <option value="polaris">Polaris Bank</option>
+                        <option value="stanbic">Stanbic IBTC Bank</option>
+                        <option value="standard">Standard Chartered Bank</option>
+                        <option value="sterling">Sterling Bank</option>
+                        <option value="suntrust">SunTrust Bank Nigeria Ltd.</option>
+                        <option value="uba">United Bank for Africa (UBA)</option>
+                        <option value="union">Union Bank of Nigeria PLC</option>
+                        <option value="unity">Unity Bank PLC</option>
+                        <option value="wema">Wema Bank PLC</option>
+                        <option value="zenith">Zenith Bank PLC</option>
+                    </optgroup>
+                    
+                    <optgroup label="Digital & Payment Platforms">
+                        <option value="kuda">Kuda Bank</option>
+                        <option value="rubies">Rubies MFB (VBank)</option>
+                        <option value="opay">OPay Digital Services</option>
+                        <option value="palmpay">PalmPay</option>
+                        <option value="flutterwave">Flutterwave Payments</option>
+                        <option value="paystack">Paystack</option>
+                        <option value="moneypoint">MoniePoint</option>
+                    </optgroup>
+
+                    <optgroup label="Microfinance Banks (MFBs)">
+                        <option value="alat">ALAT by WEMA</option>
+                        <option value="carbon">Carbon (formerly Paylater)</option>
+                        <option value="fina">Fina Trust MFB</option>
+                        <option value="eko">Eko MFB</option>
+                        <option value="sparkle">Sparkle Microfinance Bank</option>
+                    </optgroup>
+
+                </select>
+            </div>
+        </div>
+
+        <div class="input-group">
+            <label for="account-number">Your Account Number (Sender)</label>
+            <input type="number" id="account-number" class="custom-input" placeholder="Enter your 10-digit account number" maxlength="10">
+        </div>
+
+        <div class="input-group">
+            <label for="sender-name">Name on Your Bank Account (Sender)</label>
+            <input type="text" id="sender-name" class="custom-input" placeholder="Your full name as registered with your bank">
+        </div>
+
+        <div class="input-group">
+            <label for="account-name">System Verification Status</label>
+            <input type="text" id="account-name" class="custom-input" placeholder="Verification pending..." readonly disabled>
+        </div>
+        
+        <div class="input-group">
+            <label for="transaction-amount">Code Purchase Amount (₦5,300.00 + VAT/Tax)</label>
+            <input type="text" id="transaction-amount" class="custom-input" value="5,300.00" readonly>
+        </div>
+
+
+    </div>
+
+    <div class="footer-area">
+        
+        <div class="secure-note">
+            <svg viewBox="0 0 24 24"><path d="M18 8h-1V6c0-2.76-2.24-5-5-5S7 3.24 7 6v2H6c-1.1 0-2 .9-2 2v10c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V10c0-1.1-.9-2-2-2zm-6 9c-1.1 0-2-.9-2-2s.9-2 2-2 2 .9 2 2-.9 2-2 2zm3.1-9H8.9V6c0-1.71 1.39-3.1 3.1-3.1s3.1 1.39 3.1 3.1v2z"/></svg>
+            <span>Secured Payment. The code transfer is instant upon bank confirmation.</span>
+        </div>
+        
+        <button class="cta-button" id="proceed-cta" disabled>
+            Initiate Code Purchase Transfer (₦5,300.00)
+        </button>
+    </div>
+
+    <div id="redirect-loading-modal" class="modal">
+        <div class="modal-content">
+            <div class="spinner"></div>
+            <p>Generating Secure Transfer Instructions...</p>
+        </div>
+    </div>
+
+</div>
+
+<script>
+    const ACCOUNT_NUMBER_LENGTH = 10;
+    const FIXED_AMOUNT = "5,300.00";
+    // FIX 1: Ensure this file path matches the name of the second file (payments.html)
+    const NEXT_PAGE = 'payments.html'; 
+
+    const accountNumberInput = document.getElementById('account-number');
+    const bankListSelect = document.getElementById('bank-list');
+    const accountNameInput = document.getElementById('account-name');
+    const amountInput = document.getElementById('transaction-amount');
+    const senderNameInput = document.getElementById('sender-name');
+    const proceedCta = document.getElementById('proceed-cta');
+    const redirectModal = document.getElementById('redirect-loading-modal');
+
+    // Set fixed amount and ensure it stays read-only
+    amountInput.value = FIXED_AMOUNT;
+    amountInput.disabled = true;
+    amountInput.style.backgroundColor = 'var(--surface)';
+
+    // --- Modal Functions ---
+    function showModal(id) {
+        const modal = document.getElementById(id);
+        modal.style.display = 'flex';
+        setTimeout(() => { modal.classList.add('active'); }, 10);
+    }
+    
+    // Simple validation check
+    function validateInputs() {
+        const isAccountValid = accountNumberInput.value.length === ACCOUNT_NUMBER_LENGTH;
+        const isBankSelected = bankListSelect.value !== "";
+        const isSenderNameEntered = senderNameInput.value.trim().length > 2;
+
+        const isVerified = isAccountValid && isBankSelected && isSenderNameEntered;
+        
+        proceedCta.disabled = !isVerified;
+    }
+
+    // SIMULATION: Auto-verify process (UX feedback)
+    function updateVerificationStatus() {
+        validateInputs(); 
+
+        const isComplete = accountNumberInput.value.length === ACCOUNT_NUMBER_LENGTH && bankListSelect.value !== "" && senderNameInput.value.trim().length > 2;
+
+        if (isComplete) {
+            // Simulate a successful API response
+            const selectedBank = bankListSelect.options[bankListSelect.selectedIndex].text;
+            const userName = senderNameInput.value.toUpperCase();
+            
+            // Store details for the next page to use (e.g., for affirmation modal)
+            localStorage.setItem('bankWalletAccount', accountNumberInput.value);
+            localStorage.setItem('bankWalletName', userName);
+            localStorage.setItem('bankWalletSelectedBank', selectedBank);
+            
+            accountNameInput.value = userName + " - Ready for Transfer";
+            accountNameInput.style.color = 'var(--primary)';
+            accountNameInput.style.fontWeight = '700';
+            
+        } else {
+            // Show placeholder status
+            accountNameInput.value = "Verification pending...";
+            accountNameInput.style.color = 'var(--text-muted)';
+            accountNameInput.style.fontWeight = '500';
+            
+            // Clear stored data if details are incomplete
+            localStorage.removeItem('bankWalletAccount');
+            localStorage.removeItem('bankWalletName');
+            localStorage.removeItem('bankWalletSelectedBank');
+        }
+    }
+
+
+    // Event Listeners for Validation and Simulation
+    accountNumberInput.addEventListener('input', updateVerificationStatus);
+    bankListSelect.addEventListener('change', updateVerificationStatus);
+    senderNameInput.addEventListener('input', updateVerificationStatus);
+
+
+    // Handle PROCEED button click (Initiating the transfer instruction page)
+    proceedCta.addEventListener('click', () => {
+        if (proceedCta.disabled) return;
+        
+        // 1. Show the professional spinning modal
+        showModal('redirect-loading-modal');
+
+        // 2. Redirect after a short delay (e.g., 1.5 seconds)
+        setTimeout(() => {
+            // FIX 2: Use the NEXT_PAGE constant value which should be 'payments.html'
+            // This is the line that performs the redirection.
+            window.location.href = 'payments.html'; 
+        }, 1500); 
+    });
+
+    // Initial setup
+    window.addEventListener('load', updateVerificationStatus);
+
+</script>
+</body>
+</html>

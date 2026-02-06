@@ -1,0 +1,2285 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Bank Wallet - Dashboard</title>
+<style>
+    :root {
+        --primary: #4DAA52;
+        --primary-hover: #3d8a41;
+        --bg-dark: #0f1115;
+        --surface: #1e2126;
+        --text-main: #ffffff;
+        --text-muted: #c0c0c0;
+        --border: #2d323b;
+        --radius: 12px;
+        --warning-yellow: #ffc107;
+        --error-red: #ff5e5e;
+        --pin-bg: #2d323b;
+        --telegram-blue: #24A1DE;
+        --email-blue: #4285F4;
+    }
+
+    /* Base Styling */
+    * {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+        outline: none;
+    }
+
+    body {
+        background-color: #000;
+        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+        height: 100vh;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        color: var(--text-main);
+        overflow: hidden;
+    }
+
+    /* Phone Simulator Frame */
+    .app {
+        width: 100%;
+        max-width: 400px;
+        height: 100%;
+        max-height: 850px;
+        background-color: var(--bg-dark);
+        position: relative;
+        overflow-y: auto;
+        display: flex;
+        flex-direction: column;
+        padding-top: 20px;
+        box-shadow: 0 0 50px rgba(77, 170, 82, 0.1);
+    }
+
+    /* Main Dashboard Content */
+    .content {
+        padding: 0 20px 40px;
+        flex-grow: 1;
+        position: relative;
+        z-index: 1;
+    }
+
+    /* Wallet Card Section */
+    .wallet-card {
+        background: linear-gradient(135deg, var(--primary) 0%, #2e7d32 100%);
+        padding: 25px;
+        margin-top: 0;
+        border-radius: var(--radius);
+        color: var(--bg-dark);
+        font-weight: 500;
+        line-height: 1.5;
+        box-shadow: 0 10px 30px rgba(77, 170, 82, 0.4);
+        position: relative;
+        overflow: hidden;
+        border: 1px solid rgba(255, 255, 255, 0.1);
+    }
+    
+    .wallet-card::before {
+        content: '';
+        position: absolute;
+        top: -50%;
+        left: -50%;
+        width: 200%;
+        height: 200%;
+        background: radial-gradient(circle, rgba(255,255,255,0.1) 1px, transparent 1px);
+        background-size: 20px 20px;
+        opacity: 0.3;
+        z-index: 0;
+    }
+    
+    /* Pin Protection Overlay - UPDATED FOR MAXIMUM CONCEALMENT */
+    #balance-overlay {
+        position: absolute;
+        top: 0; left: 0; right: 0; bottom: 0;
+        background: rgba(10, 11, 15, 0.98);
+        backdrop-filter: blur(25px);
+        -webkit-backdrop-filter: blur(25px);
+        border-radius: var(--radius);
+        display: none;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        color: var(--text-main);
+        text-align: center;
+        cursor: pointer;
+        transition: opacity 0.3s;
+        padding: 20px;
+        z-index: 10;
+        border: 1px solid rgba(255, 255, 255, 0.1);
+    }
+    #balance-overlay.active {
+        display: flex;
+        animation: pulse-glow 2s infinite alternate;
+    }
+    @keyframes pulse-glow {
+        from { box-shadow: 0 0 20px rgba(255, 193, 7, 0.2); }
+        to { box-shadow: 0 0 30px rgba(255, 193, 7, 0.4); }
+    }
+    #balance-overlay p {
+        font-size: 14px;
+        font-weight: 700;
+        margin-bottom: 12px;
+        color: var(--warning-yellow);
+        letter-spacing: 1px;
+        text-transform: uppercase;
+    }
+    #balance-overlay button {
+        background: linear-gradient(135deg, var(--primary) 0%, var(--primary-hover) 100%);
+        color: #fff;
+        border: none;
+        padding: 14px 28px;
+        border-radius: 8px;
+        font-weight: 700;
+        cursor: pointer;
+        box-shadow: 0 6px 15px rgba(0,0,0,0.4);
+        transition: all 0.3s;
+    }
+    #balance-overlay button:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 8px 20px rgba(0,0,0,0.5);
+    }
+
+    .wallet-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 25px;
+        color: #fff;
+        position: relative;
+        z-index: 1;
+    }
+    
+    .wallet-header h2 {
+        font-size: 18px;
+        font-weight: 600;
+        letter-spacing: 0.5px;
+    }
+
+    .wallet-header a {
+        color: #fff;
+        font-size: 14px;
+        text-decoration: none;
+        font-weight: 600;
+        opacity: 0.9;
+        cursor: pointer;
+        padding: 8px 12px;
+        background: rgba(255, 255, 255, 0.1);
+        border-radius: 6px;
+        transition: all 0.2s;
+    }
+    .wallet-header a:hover {
+        opacity: 1;
+        background: rgba(255, 255, 255, 0.2);
+    }
+
+    .balance-section h1 {
+        font-size: 42px;
+        font-weight: 800;
+        margin-bottom: 25px;
+        color: #fff;
+        text-shadow: 0 2px 10px rgba(0, 0, 0, 0.3);
+        position: relative;
+        z-index: 1;
+    }
+
+    .info-line {
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-start;
+        margin-bottom: 12px;
+        color: #fff;
+        font-size: 15px;
+        position: relative;
+        z-index: 1;
+        padding: 8px 0;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+    }
+    .info-line:last-child {
+        border-bottom: none;
+    }
+
+    .info-line span:first-child {
+        font-weight: 400;
+        opacity: 0.9;
+    }
+    
+    .info-line span:last-child {
+        font-weight: 700;
+        text-align: right;
+        letter-spacing: 0.5px;
+    }
+
+    .account-number {
+        display: block;
+        font-size: 22px;
+        font-weight: 800;
+        line-height: 1.1;
+        letter-spacing: 2px;
+        background: rgba(0, 0, 0, 0.2);
+        padding: 8px 12px;
+        border-radius: 6px;
+        margin-top: 5px;
+    }
+
+    .miner-status {
+        font-size: 15px;
+        margin-top: 25px;
+        padding-top: 15px;
+        border-top: 2px solid rgba(255, 255, 255, 0.3);
+        color: #fff;
+        font-weight: 600;
+        position: relative;
+        z-index: 1;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+    }
+
+    .miner-status strong {
+        font-weight: 800;
+        background: rgba(0, 0, 0, 0.3);
+        padding: 6px 12px;
+        border-radius: 20px;
+        font-size: 14px;
+    }
+
+    /* Buy Miner Button */
+    .buy-miner-btn {
+        background: linear-gradient(135deg, #000 0%, #1a1a1a 100%);
+        color: var(--primary);
+        border: none;
+        width: 100%;
+        padding: 18px;
+        margin-top: 25px;
+        font-size: 17px;
+        font-weight: 800;
+        text-transform: uppercase;
+        cursor: pointer;
+        transition: all 0.3s;
+        border-radius: var(--radius);
+        position: relative;
+        z-index: 1;
+        letter-spacing: 1px;
+        box-shadow: 0 5px 15px rgba(0,0,0,0.3);
+        border: 1px solid rgba(77, 170, 82, 0.3);
+    }
+    .buy-miner-btn:disabled {
+        color: #8b9bb4;
+        opacity: 0.5;
+        cursor: not-allowed;
+        background: #000;
+    }
+    .buy-miner-btn:not(:disabled):hover {
+        background: linear-gradient(135deg, #1a1a1a 0%, #000 100%);
+        color: #fff;
+        transform: translateY(-2px);
+        box-shadow: 0 8px 25px rgba(0,0,0,0.4);
+        border-color: var(--primary);
+    }
+
+    /* Action Buttons (Mine/Withdraw) */
+    .action-buttons {
+        margin-top: 35px;
+        display: flex;
+        flex-direction: column;
+        gap: 18px;
+        position: relative;
+        z-index: 1;
+    }
+
+    .action-btn {
+        background: linear-gradient(145deg, var(--primary), var(--primary-hover));
+        color: #fff;
+        border: none;
+        width: 100%;
+        padding: 22px 20px;
+        font-size: 19px;
+        font-weight: 800;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        cursor: pointer;
+        border-radius: 16px;
+        box-shadow: 
+            inset 3px 3px 6px rgba(255, 255, 255, 0.1),
+            inset -3px -3px 6px rgba(0, 0, 0, 0.3),
+            0 10px 30px rgba(77, 170, 82, 0.6);
+        transition: all 0.3s ease;
+        text-shadow: 1px 1px 3px rgba(0,0,0,0.5);
+        border: 2px solid rgba(255, 255, 255, 0.15);
+        letter-spacing: 0.5px;
+        position: relative;
+        overflow: hidden;
+    }
+    
+    .action-btn::before {
+        content: '';
+        position: absolute;
+        top: 0;
+        left: -100%;
+        width: 100%;
+        height: 100%;
+        background: linear-gradient(90deg, transparent, rgba(255,255,255,0.1), transparent);
+        transition: left 0.7s;
+    }
+    
+    .action-btn:hover:not(:disabled)::before {
+        left: 100%;
+    }
+    
+    .action-btn:disabled {
+        opacity: 0.6;
+        cursor: not-allowed;
+        box-shadow: 0 4px 15px rgba(0, 0, 0, 0.3);
+        transform: none;
+        filter: grayscale(0.5);
+    }
+
+    .action-btn:hover:not(:disabled) {
+        background: linear-gradient(145deg, var(--primary-hover), var(--primary));
+        box-shadow: 
+            inset 3px 3px 6px rgba(255, 255, 255, 0.1),
+            inset -3px -3px 6px rgba(0, 0, 0, 0.3),
+            0 15px 40px rgba(77, 170, 82, 0.8);
+        transform: translateY(-3px);
+    }
+    
+    .action-btn:active:not(:disabled) {
+        transform: translateY(1px);
+        box-shadow: 
+            inset 1px 1px 3px rgba(255, 255, 255, 0.1),
+            inset -1px -1px 3px rgba(0, 0, 0, 0.3),
+            0 5px 20px rgba(77, 170, 82, 0.5);
+    }
+
+    .action-btn svg {
+        width: 26px;
+        height: 26px;
+        fill: #fff;
+        margin-right: 18px;
+        filter: drop-shadow(1px 1px 2px rgba(0,0,0,0.7));
+    }
+    
+    /* Mine Error Message Style */
+    #mine-restriction-msg {
+        color: var(--error-red);
+        font-size: 14px;
+        text-align: center;
+        margin-top: -5px;
+        margin-bottom: 10px;
+        font-weight: 700;
+        display: none;
+        animation: fadeIn 0.5s ease;
+        padding: 10px;
+        background: rgba(255, 94, 94, 0.1);
+        border-radius: 8px;
+        border-left: 4px solid var(--error-red);
+    }
+
+    @keyframes fadeIn {
+        from { opacity: 0; transform: translateY(-5px); }
+        to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* Bank Connection Status */
+    .connection-status {
+        margin-top: 30px;
+        padding: 18px;
+        background: linear-gradient(135deg, var(--surface) 0%, #181b21 100%);
+        border-radius: var(--radius);
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        font-size: 15px;
+        font-weight: 700;
+        color: var(--text-main);
+        border: 1px solid var(--border);
+        position: relative;
+        z-index: 1;
+        box-shadow: 0 5px 15px rgba(0,0,0,0.2);
+    }
+    .status-text {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+    }
+    .status-indicator {
+        width: 12px;
+        height: 12px;
+        border-radius: 50%;
+        background-color: #ff5e5e;
+        transition: all 0.3s;
+        box-shadow: 0 0 10px #ff5e5e;
+    }
+    .status-indicator.connected {
+        background-color: var(--primary);
+        box-shadow: 0 0 15px var(--primary);
+        animation: pulse 2s infinite;
+    }
+    @keyframes pulse {
+        0% { box-shadow: 0 0 0 0 rgba(77, 170, 82, 0.7); }
+        70% { box-shadow: 0 0 0 10px rgba(77, 170, 82, 0); }
+        100% { box-shadow: 0 0 0 0 rgba(77, 170, 82, 0); }
+    }
+    
+    /* Transaction History Section */
+    .history-section {
+        margin-top: 35px;
+        padding: 25px;
+        background: linear-gradient(135deg, var(--surface) 0%, #181b21 100%);
+        border-radius: var(--radius);
+        border: 1px solid var(--border);
+        box-shadow: 0 5px 20px rgba(0,0,0,0.2);
+    }
+    .history-section h3 {
+        font-size: 18px;
+        font-weight: 700;
+        color: var(--text-main);
+        margin-bottom: 20px;
+        border-bottom: 2px solid var(--primary);
+        padding-bottom: 12px;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+    }
+    .history-section h3 span {
+        font-size: 14px;
+        color: var(--text-muted);
+        font-weight: 500;
+    }
+    .history-item {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 15px 0;
+        font-size: 15px;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+        cursor: pointer;
+        transition: all 0.3s;
+        border-radius: 6px;
+        padding-left: 10px;
+        padding-right: 10px;
+    }
+    .history-item:hover {
+        background-color: rgba(255, 255, 255, 0.05);
+        transform: translateX(5px);
+        border-left: 3px solid var(--primary);
+    }
+    .history-item:last-child {
+        border-bottom: none;
+        margin-bottom: 0;
+    }
+    .history-info {
+        display: flex;
+        flex-direction: column;
+        align-items: flex-start;
+        flex: 1;
+    }
+    .history-type {
+        font-weight: 700;
+        color: var(--primary);
+        font-size: 16px;
+        margin-bottom: 5px;
+    }
+    .history-amount.credit {
+        color: var(--primary);
+        font-weight: 800;
+        font-size: 18px;
+    }
+    .history-amount.debit {
+        color: #ff5e5e;
+        font-weight: 800;
+        font-size: 18px;
+    }
+
+    /* --- SYSTEM NOTIFICATION STYLES (FROM OPAY) --- */
+    .sys-notification {
+        position: fixed;
+        top: -150px;
+        left: 50%;
+        transform: translateX(-50%);
+        width: 94%;
+        max-width: 400px;
+        background: #333;
+        border-radius: 20px;
+        padding: 14px;
+        z-index: 10000;
+        box-shadow: 0 10px 20px rgba(0,0,0,0.3);
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+        transition: top 0.5s cubic-bezier(0.34, 1.56, 0.64, 1), transform 0.1s linear;
+        color: #fff;
+        cursor: pointer;
+        touch-action: none;
+    }
+    .sys-notification.show {
+        top: 12px;
+    }
+    .notif-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        font-size: 11px;
+        opacity: 0.8;
+    }
+    .notif-app {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+    }
+    .notif-icon {
+        width: 18px;
+        height: 18px;
+        background: var(--primary);
+        border-radius: 50%;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        font-size: 10px;
+        color: white;
+    }
+    .notif-body h4 {
+        margin: 0 0 4px 0;
+        font-size: 14px;
+        font-weight: 600;
+        color: #fff;
+    }
+    .notif-body p {
+        margin: 0;
+        font-size: 13px;
+        color: #ddd;
+        line-height: 1.4;
+    }
+
+    /* Large Bank Icon */
+    .bank-logo-bottom {
+        display: flex;
+        justify-content: center;
+        margin-top: 60px;
+        padding-bottom: 60px;
+        position: relative;
+        z-index: 1;
+    }
+
+    .bank-logo-svg {
+        width: 160px;
+        height: 160px;
+        fill: none;
+        stroke: var(--primary);
+        stroke-width: 3;
+        filter: drop-shadow(0 0 20px rgba(77, 170, 82, 0.3));
+    }
+    
+    /* === PIN SETUP STYLES === */
+    #pin-setup-section {
+        margin-top: 35px;
+        padding: 25px;
+        background: linear-gradient(135deg, var(--surface) 0%, #181b21 100%);
+        border-radius: var(--radius);
+        text-align: center;
+        border: 2px solid var(--warning-yellow);
+        display: none;
+        position: relative;
+        z-index: 1;
+        box-shadow: 0 5px 20px rgba(255, 193, 7, 0.1);
+    }
+    #pin-setup-section h3 {
+        color: var(--warning-yellow);
+        margin-bottom: 15px;
+        font-size: 20px;
+        font-weight: 700;
+    }
+    #pin-setup-btn {
+        background: linear-gradient(135deg, var(--warning-yellow) 0%, #e0a800 100%);
+        color: var(--bg-dark);
+        border: none;
+        padding: 15px 30px;
+        margin-top: 20px;
+        font-weight: 800;
+        border-radius: 10px;
+        cursor: pointer;
+        transition: all 0.3s;
+        font-size: 16px;
+        box-shadow: 0 5px 15px rgba(255, 193, 7, 0.3);
+    }
+    #pin-setup-btn:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 8px 20px rgba(255, 193, 7, 0.4);
+    }
+
+    /* === MODAL STYLES === */
+    .modal {
+        position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+        background-color: rgba(0, 0, 0, 0.95);
+        display: none; align-items: center; justify-content: center;
+        z-index: 200; backdrop-filter: blur(10px);
+        opacity: 0; transition: opacity 0.4s ease;
+        padding: 20px;
+    }
+    .modal.active { display: flex; opacity: 1; }
+    .modal-content {
+        background: linear-gradient(135deg, var(--bg-dark) 0%, #0a0c10 100%);
+        border: 1px solid var(--border);
+        padding: 30px;
+        border-radius: 20px;
+        margin: 20px;
+        max-width: 380px;
+        width: 100%;
+        transform: translateY(30px) scale(0.95);
+        transition: transform 0.4s ease;
+        box-shadow: 0 25px 50px rgba(0,0,0,0.5);
+        border-top: 5px solid var(--primary);
+    }
+    .modal.active .modal-content { transform: translateY(0) scale(1); }
+    .modal-content h3 { 
+        color: var(--primary); 
+        text-align: center; 
+        margin-bottom: 20px; 
+        font-size: 24px; 
+        font-weight: 800;
+        letter-spacing: 0.5px;
+    }
+    .modal-actions { 
+        display: flex; 
+        gap: 15px; 
+        margin-top: 25px; 
+    }
+    .modal-actions button { 
+        flex: 1; 
+        padding: 16px; 
+        border-radius: 12px; 
+        font-weight: 700; 
+        cursor: pointer; 
+        border: none; 
+        font-size: 16px;
+        transition: all 0.3s;
+        letter-spacing: 0.5px;
+    }
+    #confirm-mine-btn, #pin-submit-btn, #view-balance-submit-btn { 
+        background: linear-gradient(135deg, var(--primary) 0%, var(--primary-hover) 100%);
+        color: #fff;
+        box-shadow: 0 5px 15px rgba(77, 170, 82, 0.3);
+    }
+    #confirm-mine-btn:hover, #pin-submit-btn:hover, #view-balance-submit-btn:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 8px 20px rgba(77, 170, 82, 0.4);
+    }
+    
+    /* Pin Input Group */
+    .pin-input-group {
+        position: relative;
+        margin-bottom: 20px;
+    }
+    .pin-input-group input {
+        width: 100%;
+        padding: 20px;
+        border-radius: 12px;
+        border: 2px solid var(--border);
+        background: var(--pin-bg);
+        color: var(--text-main);
+        font-size: 28px;
+        text-align: center;
+        letter-spacing: 10px;
+        font-weight: 800;
+        transition: all 0.3s;
+    }
+    .pin-input-group input:focus {
+        border-color: var(--primary);
+        box-shadow: 0 0 20px rgba(77, 170, 82, 0.3);
+    }
+    .pin-input-group .toggle-visibility {
+        position: absolute;
+        right: 20px;
+        top: 50%;
+        transform: translateY(-50%);
+        cursor: pointer;
+        fill: var(--text-muted);
+        width: 24px;
+        height: 24px;
+        transition: all 0.3s;
+    }
+    .pin-input-group .toggle-visibility:hover {
+        fill: var(--primary);
+        transform: translateY(-50%) scale(1.1);
+    }
+
+    /* Receipt Modal Styling */
+    #receipt-modal .receipt-detail {
+        display: flex;
+        justify-content: space-between;
+        padding: 12px 0;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+        font-size: 16px;
+        align-items: center;
+    }
+    #receipt-modal .receipt-detail:last-of-type {
+        border-bottom: none;
+    }
+    .receipt-label {
+        color: var(--text-muted);
+        font-weight: 600;
+        font-size: 14px;
+    }
+    .receipt-value {
+        color: var(--text-main);
+        font-weight: 700;
+        text-align: right;
+        font-size: 16px;
+    }
+
+    /* History List Modal Fix */
+    #all-history-modal .modal-content {
+        max-height: 80vh;
+        overflow-y: auto;
+        padding: 25px;
+    }
+
+    /* --- MINER UPDATE WALKTHROUGH (REPLACES TELEGRAM) --- */
+    #miner-update-modal .modal-content {
+        border: 3px solid var(--warning-yellow);
+        border-top-color: var(--warning-yellow);
+    }
+    #miner-update-modal h3 {
+        color: var(--warning-yellow);
+    }
+    
+    .miner-update-walkthrough {
+        position: relative;
+        width: 100%;
+        height: 420px;
+        overflow: hidden;
+        text-align: center;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+    }
+    
+    .miner-icon-container {
+        width: 140px;
+        height: 140px;
+        background: linear-gradient(135deg, var(--warning-yellow) 0%, #e0a800 100%);
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        margin-bottom: 30px;
+        animation: minerPulse 2s infinite;
+        box-shadow: 0 0 30px rgba(255, 193, 7, 0.5);
+        border: 3px solid rgba(255, 255, 255, 0.2);
+    }
+    
+    @keyframes minerPulse {
+        0% { transform: scale(1); box-shadow: 0 0 0 0 rgba(255, 193, 7, 0.7); }
+        70% { transform: scale(1.05); box-shadow: 0 0 0 20px rgba(255, 193, 7, 0); }
+        100% { transform: scale(1); box-shadow: 0 0 0 0 rgba(255, 193, 7, 0); }
+    }
+    
+    .miner-slide {
+        display: none;
+        animation: minerFadeIn 0.5s ease;
+    }
+    .miner-slide.active {
+        display: block;
+    }
+    
+    @keyframes minerFadeIn {
+        from { opacity: 0; transform: translateY(20px); }
+        to { opacity: 1; transform: translateY(0); }
+    }
+    
+    .miner-title {
+        font-size: 28px;
+        font-weight: 800;
+        margin-bottom: 15px;
+        color: var(--warning-yellow);
+        letter-spacing: 0.5px;
+    }
+    
+    .miner-desc {
+        font-size: 16px;
+        color: var(--text-muted);
+        line-height: 1.6;
+        padding: 0 20px;
+        font-weight: 500;
+    }
+    
+    .miner-dots {
+        display: flex;
+        gap: 10px;
+        margin-top: 35px;
+    }
+    
+    .miner-dot {
+        width: 8px;
+        height: 8px;
+        background: #444;
+        border-radius: 50%;
+        transition: all 0.3s;
+        cursor: pointer;
+    }
+    .miner-dot.active {
+        background: var(--warning-yellow);
+        transform: scale(1.5);
+        box-shadow: 0 0 10px var(--warning-yellow);
+    }
+
+    /* BAN WARNING STYLES */
+    .ban-warning {
+        color: var(--error-red);
+        font-weight: 800;
+        text-align: center;
+        padding: 10px;
+        background: rgba(255, 94, 94, 0.1);
+        border-radius: 8px;
+        border: 2px solid var(--error-red);
+        margin: 10px 0;
+        animation: shake 0.5s ease-in-out;
+    }
+    
+    @keyframes shake {
+        0%, 100% { transform: translateX(0); }
+        25% { transform: translateX(-5px); }
+        75% { transform: translateX(5px); }
+    }
+    
+    /* SPAM WARNING */
+    .spam-warning {
+        color: var(--warning-yellow);
+        font-weight: 700;
+        text-align: center;
+        padding: 8px;
+        background: rgba(255, 193, 7, 0.1);
+        border-radius: 8px;
+        border: 1px solid var(--warning-yellow);
+        margin: 5px 0;
+        font-size: 13px;
+    }
+
+    /* Loading Spinner */
+    .spinner {
+        width: 60px;
+        height: 60px;
+        border: 5px solid rgba(77, 170, 82, 0.3);
+        border-radius: 50%;
+        border-top-color: var(--primary);
+        animation: spin 1s ease-in-out infinite;
+        margin: 0 auto 25px;
+    }
+    @keyframes spin {
+        to { transform: rotate(360deg); }
+    }
+
+    /* --- AGENT CONTACT BUTTONS (NEW FEATURE) --- */
+    .agent-contact-buttons {
+        position: fixed;
+        bottom: 30px;
+        right: 30px;
+        display: flex;
+        flex-direction: column;
+        gap: 15px;
+        z-index: 100;
+        transition: all 0.5s ease;
+        opacity: 0.9;
+    }
+    
+    .agent-contact-buttons:hover {
+        opacity: 1;
+        transform: translateY(-5px);
+    }
+    
+    .agent-btn {
+        width: 60px;
+        height: 60px;
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        cursor: pointer;
+        box-shadow: 0 10px 25px rgba(0,0,0,0.4);
+        transition: all 0.3s ease;
+        border: none;
+        position: relative;
+        overflow: hidden;
+    }
+    
+    .agent-btn::before {
+        content: '';
+        position: absolute;
+        top: 0;
+        left: -100%;
+        width: 100%;
+        height: 100%;
+        background: linear-gradient(90deg, transparent, rgba(255,255,255,0.2), transparent);
+        transition: left 0.7s;
+    }
+    
+    .agent-btn:hover::before {
+        left: 100%;
+    }
+    
+    .agent-btn:hover {
+        transform: translateY(-5px) scale(1.1);
+        box-shadow: 0 15px 35px rgba(0,0,0,0.5);
+    }
+    
+    .agent-btn:active {
+        transform: translateY(-2px) scale(1.05);
+    }
+    
+    #telegram-agent-btn {
+        background: linear-gradient(135deg, var(--telegram-blue) 0%, #1d8cc5 100%);
+    }
+    
+    #email-agent-btn {
+        background: linear-gradient(135deg, var(--email-blue) 0%, #3367D6 100%);
+    }
+    
+    .agent-btn svg {
+        width: 28px;
+        height: 28px;
+        fill: white;
+        filter: drop-shadow(0 2px 3px rgba(0,0,0,0.3));
+    }
+    
+    .agent-tooltip {
+        position: absolute;
+        right: 75px;
+        background: rgba(30, 33, 38, 0.95);
+        backdrop-filter: blur(10px);
+        color: white;
+        padding: 12px 18px;
+        border-radius: 10px;
+        font-size: 14px;
+        font-weight: 600;
+        white-space: nowrap;
+        opacity: 0;
+        transform: translateX(20px);
+        transition: all 0.3s;
+        pointer-events: none;
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        box-shadow: 0 5px 20px rgba(0,0,0,0.3);
+        z-index: 101;
+    }
+    
+    .agent-btn:hover .agent-tooltip {
+        opacity: 1;
+        transform: translateX(0);
+    }
+    
+    /* Agent Modal */
+    #agent-modal .modal-content {
+        max-width: 420px;
+        padding: 35px;
+    }
+    
+    .agent-contact-info {
+        display: flex;
+        flex-direction: column;
+        gap: 20px;
+        margin: 25px 0;
+    }
+    
+    .contact-item {
+        display: flex;
+        align-items: center;
+        gap: 20px;
+        padding: 20px;
+        background: rgba(255, 255, 255, 0.05);
+        border-radius: 12px;
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        transition: all 0.3s;
+        cursor: pointer;
+    }
+    
+    .contact-item:hover {
+        background: rgba(255, 255, 255, 0.1);
+        transform: translateX(5px);
+        border-color: var(--primary);
+    }
+    
+    .contact-icon {
+        width: 50px;
+        height: 50px;
+        border-radius: 12px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        flex-shrink: 0;
+    }
+    
+    .contact-icon.telegram {
+        background: linear-gradient(135deg, var(--telegram-blue) 0%, #1d8cc5 100%);
+    }
+    
+    .contact-icon.email {
+        background: linear-gradient(135deg, var(--email-blue) 0%, #3367D6 100%);
+    }
+    
+    .contact-icon svg {
+        width: 26px;
+        height: 26px;
+        fill: white;
+    }
+    
+    .contact-details h4 {
+        font-size: 18px;
+        font-weight: 700;
+        margin-bottom: 5px;
+        color: var(--text-main);
+    }
+    
+    .contact-details p {
+        font-size: 14px;
+        color: var(--text-muted);
+        font-weight: 500;
+    }
+    
+    .contact-copy-btn {
+        margin-left: auto;
+        padding: 8px 16px;
+        background: rgba(255, 255, 255, 0.1);
+        border: 1px solid rgba(255, 255, 255, 0.2);
+        color: var(--text-main);
+        border-radius: 8px;
+        cursor: pointer;
+        font-size: 12px;
+        font-weight: 600;
+        transition: all 0.3s;
+    }
+    
+    .contact-copy-btn:hover {
+        background: var(--primary);
+        border-color: var(--primary);
+    }
+    
+    /* Support Status */
+    .support-status {
+        margin-top: 25px;
+        padding: 15px;
+        background: rgba(36, 161, 222, 0.1);
+        border-radius: 10px;
+        border: 1px solid rgba(36, 161, 222, 0.3);
+        text-align: center;
+        font-size: 14px;
+        color: var(--text-muted);
+    }
+    
+    .support-status strong {
+        color: var(--telegram-blue);
+        font-weight: 700;
+    }
+
+</style>
+</head>
+
+<body>
+<div class="app">
+
+    <!-- Agent Contact Buttons (Floating) -->
+    <div class="agent-contact-buttons">
+        <button class="agent-btn" id="telegram-agent-btn" onclick="triggerHaptic('light'); showAgentModal()">
+            <svg viewBox="0 0 24 24">
+                <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm4.64 6.8c-.15 1.58-.8 5.42-1.13 7.19-.14.75-.42 1-.68 1.03-.58.05-1.02-.38-1.58-.75-.88-.58-1.38-.94-2.23-1.5-.99-.65-.35-1.01.22-1.59.15-.15 2.71-2.48 2.76-2.69.01-.03.01-.14-.07-.2-.08-.06-.19-.04-.27-.02-.12.02-1.95 1.24-5.5 3.64-.52.36-.99.53-1.42.52-.47-.01-1.37-.26-2.04-.48-.82-.27-1.47-.42-1.42-.89.03-.25.37-.5 1-.76.38-.16 6.54-2.83 7.14-3.11.33-.15.64-.22.92-.22.23 0 .67.1.92.31.63.53.57 1.55.6 1.66z"/>
+            </svg>
+            <div class="agent-tooltip">Contact Telegram Agent</div>
+        </button>
+        
+        <button class="agent-btn" id="email-agent-btn" onclick="triggerHaptic('light'); showAgentModal()">
+            <svg viewBox="0 0 24 24">
+                <path d="M20 4H4c-1.1 0-1.99.9-1.99 2L2 18c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 4l-8 5-8-5V6l8 5 8-5v2z"/>
+            </svg>
+            <div class="agent-tooltip">Contact Email Support</div>
+        </button>
+    </div>
+
+    <div class="content">
+
+        <div class="wallet-card">
+            
+            <div id="balance-overlay" onclick="triggerHaptic('medium'); showViewBalanceModal()">
+                <svg viewBox="0 0 24 24" width="50" height="50" fill="#fff" style="margin-bottom: 15px;">
+                    <path d="M12 4.5C7 4.5 2.73 7.61 1 12c1.73 4.39 6 7.5 11 7.5s9.27-3.11 11-7.5c-1.73-4.39-6-7.5-11-7.5zm0 12c-2.76 0-5-2.24-5-5s2.24-5 5-5 5 2.24 5 5-2.24 5-5 5zm0-8c-1.66 0-3 1.34-3 3s1.34 3 3 3 3-1.34 3-3-1.34-3-3-3z"/>
+                </svg>
+                <p>🔒 Security Vault Active</p>
+                <button>Reveal Balance</button>
+            </div>
+
+            <div class="wallet-header">
+                <h2>💰 Wallet Balance</h2>
+                <a onclick="triggerHaptic('light'); showTransactionHistory()">View All Transactions →</a>
+            </div>
+
+            <div class="balance-section">
+                <h1 id="user-balance">₦0</h1>
+                <!-- SPAM WARNING DISPLAY -->
+                <div id="spam-warning-container" style="margin-top: 10px;"></div>
+            </div>
+
+            <div class="info-line">
+                <span>ACCOUNT HOLDER :</span>
+                <span id="user-name">LOADING...</span>
+            </div>
+            
+            <div class="info-line">
+                <span>ACCOUNT NUMBER :</span>
+                <span class="account-number" id="user-account">0000000000</span>
+            </div>
+            
+            <div class="miner-status">
+                <span>Current Miner Status:</span>
+                <strong><span id="miner-level">Free Miner</span></strong>
+            </div>
+            
+            <button class="buy-miner-btn" onclick="triggerHaptic('medium'); checkMinerUpgradeStatus()">
+                ⚡ UPGRADE MINER
+            </button>
+            <p id="upgrade-message" style="text-align: center; color: #fff; font-size: 13px; margin-top: 12px; font-weight: 500;">
+                *Withdrawal Status: <span id="withdrawal-status-text">Pending Connection</span>
+            </p>
+        </div>
+        
+        <div class="connection-status">
+            <div class="status-text">
+                <span class="status-indicator" id="connection-indicator"></span>
+                <span>Bank Account Connection</span>
+            </div>
+            <span id="connection-status-text">Connecting...</span>
+        </div>
+
+        <div class="action-buttons">
+            
+            <button class="action-btn" id="mine-btn" onclick="triggerHaptic('heavy'); checkMineAvailability()">
+                <svg viewBox="0 0 24 24">
+                    <path d="M20 4H4c-1.11 0-1.99.89-1.99 2L2 18c0 1.11.89 2 2 2h16c1.11 0 2-.89 2-2V6c0-1.11-.89-2-2-2zm0 14H4v-6h16v6zm0-10H4V6h16v2zm-5 7H9v-2h6v2z"/>
+                </svg>
+                Start Mining Cycle
+            </button>
+            
+            <p id="mine-restriction-msg">⚠️ Withdraw outstanding balance to resume mining.</p>
+
+            <button class="action-btn" id="withdraw-btn" disabled onclick="triggerHaptic('medium'); processWithdrawal()">
+                <svg viewBox="0 0 24 24">
+                    <path d="M17 12l-4 4-4-4 4-4 4 4zm-4 4V8h-2v8h2zM21 3h-6.2c-.41-1.16-1.52-2-2.8-2s-2.39.84-2.8 2H3c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h18c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm-1 16H4V6h16v13z"/>
+                </svg>
+                Process Withdrawal
+            </button>
+        </div>
+
+        <div id="pin-setup-section">
+            <h3>🔒 Security Alert</h3>
+            <p style="font-size: 15px; color: var(--text-muted); line-height: 1.6;">
+                Set up a 4-digit Transaction PIN now to secure your funds and enable withdrawals. This PIN will be required for all financial transactions.
+            </p>
+            <button id="pin-setup-btn" onclick="triggerHaptic('light'); showPinModal('setup')">
+                🔐 Set Transaction PIN
+            </button>
+        </div>
+
+
+        <div class="history-section">
+            <h3>Recent Activity <span>Last 5 transactions</span></h3>
+            <div id="transaction-list">
+                <p style="font-size: 14px; color: var(--text-muted); text-align: center; padding: 20px; background: rgba(255,255,255,0.05); border-radius: 8px;">
+                    No recent transactions found.
+                </p>
+            </div>
+        </div>
+
+        <div class="bank-logo-bottom">
+            <svg class="bank-logo-svg" viewBox="0 0 64 64">
+                <path d="M32 2L4 14v4h56v-4z M4 52h56v6H4z M10 30v20h6V30z M20 30v20h6V30z M30 30v20h6V30z M40 30v20h6V30z M2 24h60v6H2z"/>
+            </svg>
+        </div>
+
+    </div>
+
+    <!-- System Notification (Replaces old toast) -->
+    <div class="sys-notification" id="sys-notification" onclick="closeNotification()">
+        <div class="notif-header">
+            <div class="notif-app">
+                <div class="notif-icon">💳</div>
+                <span>Bank Wallet • now</span>
+            </div>
+            <div class="notif-chevron">▼</div>
+        </div>
+        <div class="notif-body">
+            <h4>Incoming Notification</h4>
+            <p id="notif-message">Bank Wallet has sent ₦86,000 to your wallet. Proceed now to withdraw.</p>
+        </div>
+    </div>
+
+    <!-- Agent Contact Modal -->
+    <div id="agent-modal" class="modal">
+        <div class="modal-content">
+            <h3>👨‍💼 Contact Support</h3>
+            <p style="font-size: 14px; color: var(--text-muted); text-align: center; margin-bottom: 10px;">
+                For assistance with withdrawals, mining, or account issues:
+            </p>
+            
+            <div class="agent-contact-info">
+                <div class="contact-item" onclick="triggerHaptic('light'); copyToClipboard('Bankwalletserviceagent@gmail.com')">
+                    <div class="contact-icon email">
+                        <svg viewBox="0 0 24 24">
+                            <path d="M20 4H4c-1.1 0-1.99.9-1.99 2L2 18c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 4l-8 5-8-5V6l8 5 8-5v2z"/>
+                        </svg>
+                    </div>
+                    <div class="contact-details">
+                        <h4>Email Support</h4>
+                        <p>Bankwalletserviceagent@gmail.com</p>
+                    </div>
+                    <button class="contact-copy-btn">Copy</button>
+                </div>
+                
+                <div class="contact-item" onclick="triggerHaptic('light'); window.open('https://t.me/Bankwalletserviceagent', '_blank')">
+                    <div class="contact-icon telegram">
+                        <svg viewBox="0 0 24 24">
+                            <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm4.64 6.8c-.15 1.58-.8 5.42-1.13 7.19-.14.75-.42 1-.68 1.03-.58.05-1.02-.38-1.58-.75-.88-.58-1.38-.94-2.23-1.5-.99-.65-.35-1.01.22-1.59.15-.15 2.71-2.48 2.76-2.69.01-.03.01-.14-.07-.2-.08-.06-.19-.04-.27-.02-.12.02-1.95 1.24-5.5 3.64-.52.36-.99.53-1.42.52-.47-.01-1.37-.26-2.04-.48-.82-.27-1.47-.42-1.42-.89.03-.25.37-.5 1-.76.38-.16 6.54-2.83 7.14-3.11.33-.15.64-.22.92-.22.23 0 .67.1.92.31.63.53.57 1.55.6 1.66z"/>
+                        </svg>
+                    </div>
+                    <div class="contact-details">
+                        <h4>Telegram Agent</h4>
+                        <p>@Bankwalletserviceagent</p>
+                    </div>
+                    <button class="contact-copy-btn">Open</button>
+                </div>
+            </div>
+            
+            <div class="support-status">
+                <p>Average response time: <strong>5-15 minutes</strong></p>
+                <p style="font-size: 12px; margin-top: 5px;">Available 24/7 for urgent issues</p>
+            </div>
+            
+            <div class="modal-actions">
+                <button onclick="hideModal('agent-modal')">Close</button>
+                <button onclick="triggerHaptic('medium'); window.open('https://t.me/Bankwalletserviceagent', '_blank')" style="background: var(--telegram-blue); color: white;">
+                    Open Telegram
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Miner Update Modal (Replaces Telegram Walkthrough) -->
+    <div id="miner-update-modal" class="modal">
+        <div class="modal-content" style="max-width: 400px;">
+            <div class="miner-update-walkthrough">
+                
+                <div class="miner-icon-container">
+                    <svg viewBox="0 0 24 24" width="70" height="70" fill="white">
+                        <path d="M12 17c2.76 0 5-2.24 5-5s-2.24-5-5-5-5 2.24-5 5 2.24 5 5 5zm0-8c1.66 0 3 1.34 3 3s-1.34 3-3 3-3 1.34-3 3 1.34-3 3-3zm0 13c-5.52 0-10-4.48-10-10S6.48 2 12 2s10 4.48 10 10-4.48 10-10 10z"/>
+                    </svg>
+                </div>
+
+                <div id="miner-slides-container">
+                    <div class="miner-slide active">
+                        <h2 class="miner-title">Miner Updates Coming Soon</h2>
+                        <p class="miner-desc">New exclusive miners are under development. Complete your first withdrawal to unlock them and boost your earnings!</p>
+                    </div>
+                    <div class="miner-slide">
+                        <h2 class="miner-title">Upgrade Your Mining Power</h2>
+                        <p class="miner-desc">Higher tier miners will be available soon with increased earning potential. Stay tuned for exciting updates!</p>
+                    </div>
+                    <div class="miner-slide">
+                        <h2 class="miner-title">Exclusive Features</h2>
+                        <p class="miner-desc">Complete your withdrawal to access premium mining features and maximize your daily profits.</p>
+                    </div>
+                </div>
+
+                <div class="miner-dots" id="miner-dots-container">
+                    <div class="miner-dot active"></div>
+                    <div class="miner-dot"></div>
+                    <div class="miner-dot"></div>
+                </div>
+            </div>
+            
+            <div class="modal-actions" style="margin-top: 40px;">
+                <button id="miner-next-btn" style="background: var(--warning-yellow); color: #000; width: 100%; border-radius: 12px; padding: 18px; font-size: 17px; font-weight: 800;" onclick="nextMinerSlide()">
+                    Continue
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- BAN WARNING MODAL -->
+    <div id="ban-warning-modal" class="modal">
+        <div class="modal-content">
+            <svg style="fill: var(--error-red); width: 70px; height: 70px; margin: 0 auto 20px; display: block;" viewBox="0 0 24 24">
+                <path d="M12 2L1 21h22L12 2zm1 14h-2v-2h2v2zm0-4h-2V7h2v5z"/>
+            </svg>
+            <h3 style="color: var(--error-red);">⛔ ACCOUNT SUSPENDED</h3>
+            <div class="ban-warning" style="margin: 20px 0;">
+                SPAM DETECTED: Mining button clicked too many times
+            </div>
+            <p style="color: #fff; font-size: 15px; text-align: center; margin-bottom: 25px; line-height: 1.7;">
+                Your account has been temporarily suspended for spamming the mining button.<br><br>
+                Please contact support to restore your account access.
+            </p>
+            <div class="modal-actions">
+                <button style="background: var(--error-red); color: #fff; font-weight: 800;" onclick="triggerHaptic('heavy'); hideModal('ban-warning-modal'); showAgentModal()">
+                    Contact Support
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- WARNING MODAL (ORIGINAL - KEEP FOR WITHDRAWAL WARNING) -->
+    <div id="warning-modal" class="modal">
+        <div class="modal-content">
+            <svg style="fill: var(--error-red); width: 70px; height: 70px; margin: 0 auto 20px; display: block;" viewBox="0 0 24 24">
+                <path d="M12 2L1 21h22L12 2zm1 14h-2v-2h2v2zm0-4h-2V7h2v5z"/>
+            </svg>
+            <h3>⚠️ CRITICAL WARNING</h3>
+            <p style="color: #fff; font-size: 15px; text-align: center; margin-bottom: 25px; line-height: 1.7;">
+                Do NOT proceed to withdraw if you are not ready to purchase your <strong style="color: var(--warning-yellow);">Withdrawal Code</strong> immediately. 
+                <br><br>
+                Failure to provide the code during the processing stage will result in your <strong style="color: var(--error-red);">account being permanently disabled</strong> for security reasons.
+                <br><br>
+                Need assistance? Contact our support agents using the buttons at the bottom right.
+            </p>
+            <div class="modal-actions">
+                <button style="background: var(--error-red); color: #fff; font-weight: 800;" onclick="triggerHaptic('heavy'); hideModal('warning-modal'); showModal('miner-update-modal')">
+                    I UNDERSTAND THE RISK
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- All other modals remain the same -->
+    <div id="mine-benefits-modal" class="modal">
+        <div class="modal-content">
+            <h3>⚒️ Mining Protocol</h3>
+            <p style="color: var(--text-main); font-size: 16px; text-align: center; margin-bottom: 25px; font-weight: 600;">
+                Daily Earning Potential: <span style="color: var(--primary); font-size: 22px;">₦<span id="mine-amount-display">86,000</span></span>
+            </p>
+            <ul style="color: var(--text-muted); font-size: 14px; line-height: 1.8; padding-left: 20px; margin-bottom: 25px;">
+                <li><strong>Free Miner:</strong> Earns ₦86,000 daily</li>
+                <li><strong>Cycle:</strong> One Mine Cycle per 24 hours</li>
+                <li><strong>Processing:</strong> Funds are instantly credited to your Wallet</li>
+                <li><strong>Requirement:</strong> Must complete the process to receive funds</li>
+                <li><strong>Support:</strong> Contact agents if you encounter issues</li>
+            </ul>
+            <div class="modal-actions">
+                <button id="cancel-mine-btn" onclick="hideModal('mine-benefits-modal')">Cancel</button>
+                <button id="confirm-mine-btn" onclick="triggerHaptic('medium'); startMineLoading()">Start Mining Now</button>
+            </div>
+        </div>
+    </div>
+    
+    <div id="loading-process-modal" class="modal">
+        <div class="modal-content" style="text-align: center;">
+            <div class="spinner"></div>
+            <p id="process-text" class="process-text" style="color: var(--text-main); font-size: 16px; font-weight: 600; margin-top: 20px;">
+                Initializing secure mining process...
+            </p>
+            <p style="color: var(--text-muted); font-size: 13px; margin-top: 15px;">
+                This may take 10-15 seconds. Do not close this window.
+            </p>
+        </div>
+    </div>
+
+    <div id="upgrade-locked-modal" class="modal">
+        <div class="modal-content">
+            <h3>🔒 Upgrade Locked</h3>
+            <p id="upgrade-locked-message" style="color: var(--text-main); font-size: 15px; text-align: center; margin: 20px 0; line-height: 1.6;">
+                Please make your first successful withdrawal to link your bank account and unlock the ability to purchase higher-tier miners.
+                <br><br>
+                Contact support if you need assistance with your first withdrawal.
+            </p>
+            <div class="modal-actions">
+                <button onclick="hideModal('upgrade-locked-modal')">Understood</button>
+                <button onclick="triggerHaptic('light'); showAgentModal()" style="background: var(--telegram-blue); color: white;">
+                    Contact Support
+                </button>
+            </div>
+        </div>
+    </div>
+    
+    <div id="welcome-modal" class="modal">
+        <div class="modal-content">
+            <svg style="fill: var(--primary); width: 70px; height: 70px; margin-bottom: 20px;" viewBox="0 0 24 24">
+                <path d="M12 1L3 5v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V5l-9-4zm-1 15.5l-3.5-3.5 1.41-1.41L11 13.67l5.09-5.09 1.41 1.41-6.5 6.5z"/>
+            </svg>
+            <h3 id="welcome-modal-title">Welcome Back, User!</h3>
+            <p id="welcome-message-text" style="color: var(--text-main); font-size: 15px; text-align: center; margin-bottom: 25px; line-height: 1.7;">
+                Your message will go here.
+            </p>
+            <div class="modal-actions">
+                <button id="welcome-modal-action-btn" onclick="triggerHaptic('light'); dismissWelcomeModal()">
+                    Continue to Dashboard
+                </button>
+            </div>
+        </div>
+    </div>
+    
+    <!-- RECEIPT MODAL - UPDATED -->
+    <div id="receipt-modal" class="modal">
+        <div class="modal-content">
+            <h3>📄 Transaction Receipt</h3>
+            <div id="receipt-details">
+                <!-- Dynamic content will be inserted here -->
+            </div>
+            <div class="modal-actions">
+                <button onclick="hideModal('receipt-modal')">Close Receipt</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="all-history-modal" class="modal">
+        <div class="modal-content">
+            <h3>📊 Transaction History</h3>
+            <div id="full-transaction-list" style="max-height: 350px; overflow-y: auto; margin: 20px 0; padding-right: 10px;">
+                <!-- Dynamic content will be inserted here -->
+            </div>
+            <div class="modal-actions">
+                <button onclick="hideModal('all-history-modal')">Close History</button>
+            </div>
+        </div>
+    </div>
+    
+    <div id="pin-modal" class="modal">
+        <div class="modal-content">
+            <h3 id="pin-modal-title">🔐 Set Your Transaction PIN</h3>
+            <p id="pin-modal-subtitle" style="font-size: 15px; color: var(--text-muted); text-align: center; margin-bottom: 25px; line-height: 1.6;">
+                Enter a secure 4-digit code for all financial transactions. This PIN cannot be recovered.
+            </p>
+            <div class="pin-input-group">
+                <input type="password" id="pin-input" maxlength="4" pattern="[0-9]{4}" inputmode="numeric" required placeholder="••••">
+                <svg class="toggle-visibility" onclick="triggerHaptic('light'); togglePinVisibility('pin-input', this)" viewBox="0 0 24 24">
+                    <path id="pin-eye-icon" d="M12 4.5C7 4.5 2.73 7.61 1 12c1.73 4.39 6 7.5 11 7.5s9.27-3.11 11-7.5c-1.73-4.39-6-7.5-11-7.5zM12 17c-2.76 0-5-2.24-5-5s2.24-5 5-5 5 2.24 5 5-2.24 5-5 5zm0-8c-1.66 0-3 1.34-3 3s1.34 3 3 3 3-1.34 3-3-1.34-3-3-3z"/>
+                </svg>
+            </div>
+            <div class="modal-actions">
+                <button id="pin-submit-btn" disabled onclick="triggerHaptic('medium'); handlePinSubmission()">
+                    Confirm PIN
+                </button>
+            </div>
+        </div>
+    </div>
+    
+    <div id="view-balance-modal" class="modal">
+        <div class="modal-content">
+            <h3>🔒 Security Check</h3>
+            <p style="font-size: 15px; color: var(--text-muted); text-align: center; margin-bottom: 25px; line-height: 1.6;">
+                Enter your 4-digit Transaction PIN to view your wallet balance. This protects your financial information.
+            </p>
+            <div class="pin-input-group">
+                <input type="password" id="view-balance-pin-input" maxlength="4" pattern="[0-9]{4}" inputmode="numeric" required placeholder="••••">
+                <svg class="toggle-visibility" onclick="triggerHaptic('light'); togglePinVisibility('view-balance-pin-input', this)" viewBox="0 0 24 24">
+                    <path id="view-balance-eye-icon" d="M12 4.5C7 4.5 2.73 7.61 1 12c1.73 4.39 6 7.5 11 7.5s9.27-3.11 11-7.5c-1.73-4.39-6-7.5-11-7.5zM12 17c-2.76 0-5-2.24-5-5s2.24-5 5-5 5 2.24 5 5-2.24 5-5 5zm0-8c-1.66 0-3 1.34-3 3s1.34 3 3 3 3-1.34 3-3-1.34-3-3-3z"/>
+                </svg>
+            </div>
+            <div class="modal-actions">
+                <button id="view-balance-submit-btn" disabled onclick="triggerHaptic('medium'); checkViewBalancePin()">
+                    View Balance
+                </button>
+            </div>
+        </div>
+    </div>
+
+</div>
+
+<script>
+    // --- CONFIGURATION CONSTANTS ---
+    const MINE_AMOUNT = 86000;
+    const CONNECTION_SIMULATION_DELAY_MS = Math.floor(Math.random() * (8000 - 5000 + 1)) + 5000;
+    const MIN_LOAD_TIME = 8000;
+    const MAX_LOAD_TIME = 15000;
+    const MINE_LOAD_TIME_MS = Math.floor(Math.random() * (MAX_LOAD_TIME - MIN_LOAD_TIME + 1)) + MIN_LOAD_TIME;
+    const MAX_MINE_CLICKS = 5; // Show warning after 5 clicks
+    const MAX_BAN_CLICKS = 10; // Ban after 10 clicks
+
+    // --- GLOBAL/LOCAL STORAGE MANAGEMENT ---
+    let currentBalance;
+    let hasMadeFirstWithdrawal;
+    let isConnected = false;
+    let userName;
+    let transactionHistory = [];
+    let transactionPIN = null;
+    let balanceOverlayActive = false;
+    let balanceBeforeMine = 0;
+    let mineClickCount = 0;
+    let hasMinedThisSession = false;
+    let isBanned = false;
+
+    // --- DOM ELEMENTS ---
+    const userBalanceElement = document.getElementById('user-balance');
+    const transactionListElement = document.getElementById('transaction-list');
+    const loadingProcessModal = document.getElementById('loading-process-modal');
+    const processTextElement = document.getElementById('process-text');
+    const mineAmountDisplay = document.getElementById('mine-amount-display');
+    const connectionIndicator = document.getElementById('connection-indicator');
+    const connectionStatusText = document.getElementById('connection-status-text');
+    const welcomeModal = document.getElementById('welcome-modal');
+    const welcomeModalTitle = document.getElementById('welcome-modal-title');
+    const welcomeMessageText = document.getElementById('welcome-message-text');
+    const upgradeMessageElement = document.getElementById('upgrade-message');
+    const withdrawalStatusText = document.getElementById('withdrawal-status-text');
+    const mineBtn = document.getElementById('mine-btn');
+    const mineRestrictionMsg = document.getElementById('mine-restriction-msg');
+    const withdrawBtn = document.getElementById('withdraw-btn');
+    const pinSetupSection = document.getElementById('pin-setup-section');
+    const pinModal = document.getElementById('pin-modal');
+    const pinInput = document.getElementById('pin-input');
+    const pinSubmitBtn = document.getElementById('pin-submit-btn');
+    const balanceOverlay = document.getElementById('balance-overlay');
+    const viewBalanceModal = document.getElementById('view-balance-modal');
+    const viewBalancePinInput = document.getElementById('view-balance-pin-input');
+    const viewBalanceSubmitBtn = document.getElementById('view-balance-submit-btn');
+    const spamWarningContainer = document.getElementById('spam-warning-container');
+    const systemNotification = document.getElementById('sys-notification');
+    const notifMessage = document.getElementById('notif-message');
+
+    // --- NEW HAPTIC UTILITY ---
+    function triggerHaptic(type) {
+        if (!window.navigator.vibrate) return;
+        
+        switch(type) {
+            case 'light': window.navigator.vibrate(15); break;
+            case 'medium': window.navigator.vibrate(40); break;
+            case 'heavy': window.navigator.vibrate([60, 40, 60]); break;
+            case 'success': window.navigator.vibrate([25, 120, 25]); break;
+            case 'error': window.navigator.vibrate([70, 120, 70, 120, 70]); break;
+            case 'notification': window.navigator.vibrate([200, 100, 200]); break;
+        }
+    }
+
+    // --- UTILITIES ---
+    function formatCurrency(amount) {
+        return parseInt(amount).toLocaleString('en-NG', { style: 'currency', currency: 'NGN', minimumFractionDigits: 0 });
+    }
+    
+    function generateReference() {
+        return 'BW' + Date.now().toString().slice(-8) + Math.floor(Math.random() * 1000);
+    }
+    
+    function showModal(id) {
+        const modal = document.getElementById(id);
+        modal.style.display = 'flex';
+        setTimeout(() => { modal.classList.add('active'); }, 10);
+    }
+    
+    function hideModal(id) {
+        const modal = document.getElementById(id);
+        modal.classList.remove('active');
+        setTimeout(() => { 
+            modal.style.display = 'none'; 
+            if (id === 'welcome-modal') {
+                 document.getElementById('welcome-modal-action-btn').onclick = dismissWelcomeModal; 
+                 document.getElementById('welcome-modal-action-btn').textContent = "Continue to Dashboard";
+            }
+        }, 300);
+    }
+
+    // --- NEW NOTIFICATION SYSTEM (FROM OPAY) ---
+    function showNotification(message) {
+        triggerHaptic('notification');
+        notifMessage.textContent = message;
+        systemNotification.classList.add('show');
+        setTimeout(() => {
+            if(systemNotification.classList.contains('show')) {
+                systemNotification.classList.remove('show');
+            }
+        }, 7000);
+    }
+
+    function closeNotification() {
+        systemNotification.classList.remove('show');
+    }
+
+    // Add swipe to dismiss for notification
+    let notifStartY = 0;
+    let notifCurrentY = 0;
+    
+    systemNotification.addEventListener('touchstart', (e) => {
+        notifStartY = e.touches[0].clientY;
+    }, {passive: true});
+    
+    systemNotification.addEventListener('touchmove', (e) => {
+        notifCurrentY = e.touches[0].clientY;
+        let diff = notifStartY - notifCurrentY;
+        if (diff > 0) {
+            systemNotification.style.transform = `translateX(-50%) translateY(-${diff}px)`;
+        }
+    }, {passive: true});
+    
+    systemNotification.addEventListener('touchend', (e) => {
+        let diff = notifStartY - notifCurrentY;
+        if (diff > 30) {
+            systemNotification.classList.remove('show');
+        }
+        systemNotification.style.transform = `translateX(-50%) translateY(0)`;
+    });
+
+    function togglePinVisibility(inputId, iconElement) {
+        const input = document.getElementById(inputId);
+        const iconPath = iconElement.querySelector('path');
+
+        if (input.type === 'password') {
+            input.type = 'text';
+            iconPath.setAttribute('d', 'M12 4.5C7 4.5 2.73 7.61 1 12c1.73 4.39 6 7.5 11 7.5s9.27-3.11 11-7.5c-1.73-4.39-6-7.5-11-7.5zM12 17c-2.76 0-5-2.24-5-5s2.24-5 5-5 5 2.24 5 5-2.24 5-5 5zm0-8c-1.66 0-3 1.34-3 3s1.34 3 3 3 3-1.34 3-3-1.34-3-3-3z');
+        } else {
+            input.type = 'password';
+            iconPath.setAttribute('d', 'M12 4.5c5 0 9.27 3.11 11 7.5-.59 1.45-1.57 2.75-2.73 3.82l.85.85 1.41-1.41-2.02-2.02c.48-.68.86-1.41 1.09-2.18l-1.63-.82c-.31.63-.69 1.25-1.15 1.83l-1.32-1.32c.16-.27.28-.56.36-.87l-1.63-.82c-.18.42-.32.86-.42 1.3l-2.02-2.02L9.75 6.09l1.41-1.41 1.41 1.41.85-.85C16.27 4.5 12 4.5 12 4.5zm-3.11 1.11l2.45 2.45c-1.25.75-2.08 2.05-2.08 3.55 0 2.76 2.24 5 5 5 1.5 0 2.8-.83 3.55-2.08l2.45 2.45c-1.73 4.39-6 7.5-11 7.5-5 0-9.27-3.11-11-7.5 1.73-4.39 6-7.5 11-7.5zM12 17c-2.76 0-5-2.24-5-5s2.24-5 5-5 5 2.24 5 5-2.24 5-5 5z');
+        }
+    }
+
+    // --- AGENT CONTACT FUNCTIONS ---
+    function showAgentModal() {
+        showModal('agent-modal');
+    }
+    
+    function copyToClipboard(text) {
+        navigator.clipboard.writeText(text).then(() => {
+            showNotification('✅ Copied to clipboard: ' + text);
+        }).catch(err => {
+            console.error('Failed to copy: ', err);
+            showNotification('❌ Failed to copy to clipboard');
+        });
+    }
+
+    // --- PIN LOGIC ---
+    function setupPinInputListeners(inputElement, submitButton) {
+        inputElement.value = '';
+        inputElement.addEventListener('input', () => {
+            triggerHaptic('light');
+            submitButton.disabled = inputElement.value.length !== 4 || isNaN(inputElement.value);
+        });
+    }
+
+    function showPinModal(mode) {
+        document.getElementById('pin-modal-title').textContent = mode === 'setup' ? '🔐 Set Your Transaction PIN' : 'Confirm PIN';
+        document.getElementById('pin-modal-subtitle').textContent = mode === 'setup' ? 'Enter a secure 4-digit code for all financial actions. This PIN cannot be recovered.' : 'Enter your 4-digit PIN to confirm this transaction.';
+        
+        setupPinInputListeners(pinInput, pinSubmitBtn);
+        pinInput.dataset.mode = mode;
+
+        showModal('pin-modal');
+    }
+    
+    function handlePinSubmission() {
+        const pinValue = pinInput.value;
+        const mode = pinInput.dataset.mode;
+        
+        if (pinValue.length !== 4) return;
+        
+        hideModal('pin-modal');
+
+        if (mode === 'setup') {
+            transactionPIN = pinValue;
+            localStorage.setItem('transactionPIN', transactionPIN);
+            showNotification('✅ Transaction PIN set successfully! You can now withdraw funds securely.');
+            document.getElementById('pin-setup-section').style.display = 'none';
+            loadUserData();
+        } else {
+            alert('PIN confirmed!');
+        }
+    }
+
+    function showViewBalanceModal() {
+        if (!transactionPIN) {
+            showNotification('⚠️ Please set a Transaction PIN first for security!');
+            showPinModal('setup');
+            return;
+        }
+        setupPinInputListeners(viewBalancePinInput, viewBalanceSubmitBtn);
+        showModal('view-balance-modal');
+    }
+
+    function checkViewBalancePin() {
+        const inputPin = viewBalancePinInput.value;
+        if (inputPin !== transactionPIN) {
+            triggerHaptic('error');
+            showNotification('❌ Incorrect PIN. Please try again.');
+            viewBalancePinInput.value = '';
+            viewBalanceSubmitBtn.disabled = true;
+            return;
+        }
+
+        hideModal('view-balance-modal');
+        balanceOverlay.classList.remove('active');
+        balanceOverlayActive = false;
+        showNotification('🔓 Balance unlocked for viewing. Security remains active.');
+        
+        balanceBeforeMine = currentBalance;
+    }
+
+    // --- INITIAL DATA LOAD ---
+    function loadUserData() {
+        const storedName = localStorage.getItem('bankWalletName');
+        const storedAccount = localStorage.getItem('bankWalletAccount');
+        const storedBalance = localStorage.getItem('bankWalletBalance');
+        
+        if (!storedName || !storedAccount || storedBalance === null) {
+             alert("Session not found. Please log in.");
+             return;
+        }
+
+        userName = storedName;
+        currentBalance = parseInt(storedBalance) || 0;
+        balanceBeforeMine = currentBalance;
+        hasMadeFirstWithdrawal = localStorage.getItem('hasMadeFirstWithdrawal') === 'true';
+        transactionHistory = JSON.parse(localStorage.getItem('transactionHistory')) || [];
+        transactionPIN = localStorage.getItem('transactionPIN');
+        mineClickCount = parseInt(localStorage.getItem('mineClickCount')) || 0;
+        hasMinedThisSession = localStorage.getItem('hasMinedThisSession') === 'true';
+        isBanned = localStorage.getItem('isBanned') === 'true';
+
+        // Check if user is banned
+        if (isBanned) {
+            mineBtn.disabled = true;
+            mineBtn.style.opacity = '0.5';
+            showBanWarning();
+        }
+
+        document.getElementById('user-name').textContent = userName;
+        document.getElementById('user-account').textContent = storedAccount;
+        userBalanceElement.textContent = formatCurrency(currentBalance);
+        
+        // Update spam warnings
+        updateSpamWarnings();
+        
+        // Check if withdraw button should be enabled
+        if (currentBalance > 0 && transactionPIN && isConnected) {
+            withdrawBtn.disabled = false;
+            withdrawBtn.style.opacity = '1';
+        } else {
+            withdrawBtn.disabled = true;
+            withdrawBtn.style.opacity = '0.5';
+        }
+        
+        updateMinerStatus();
+        renderTransactionHistory();
+        simulateBankConnection();
+        showWelcomeMessage();
+        
+        if (!transactionPIN) {
+            pinSetupSection.style.display = 'block';
+        } else {
+            pinSetupSection.style.display = 'none';
+        }
+    }
+    
+    function simulateBankConnection() {
+        isConnected = false;
+        connectionIndicator.classList.remove('connected');
+        connectionStatusText.textContent = "Connecting...";
+        withdrawalStatusText.textContent = "Pending Connection";
+        
+        setTimeout(() => {
+            isConnected = true;
+            connectionIndicator.classList.add('connected');
+            connectionStatusText.textContent = "Connected";
+            const bankName = localStorage.getItem('bankWalletSelectedBank') || 'N/A';
+            withdrawalStatusText.textContent = `Unlocked (Bank: ${bankName})`;
+            upgradeMessageElement.innerHTML = `*Withdrawal Status: <strong style="color: var(--primary);">Unlocked</strong> (Bank: ${bankName})`;
+            
+            // Enable withdraw button if user has balance and PIN
+            if (currentBalance > 0 && transactionPIN) {
+                withdrawBtn.disabled = false;
+                withdrawBtn.style.opacity = '1';
+            }
+            
+            showNotification('✅ Bank connection established successfully!');
+            
+        }, CONNECTION_SIMULATION_DELAY_MS);
+    }
+
+    function updateMinerStatus() {
+        // Disable mine button if user already mined this session
+        if (hasMinedThisSession || currentBalance >= MINE_AMOUNT) {
+            mineBtn.disabled = true;
+            mineBtn.style.opacity = "0.5";
+            mineRestrictionMsg.style.display = 'block';
+            mineRestrictionMsg.innerHTML = `⚠️ <strong>Click MINE to earn ₦86,000 daily</strong>`;
+        } else if (isBanned) {
+            mineBtn.disabled = true;
+            mineBtn.style.opacity = "0.5";
+            mineRestrictionMsg.style.display = 'block';
+            mineRestrictionMsg.innerHTML = `⛔ Account suspended for spamming. Contact support.`;
+        } else {
+            mineBtn.disabled = false;
+            mineBtn.style.opacity = "1";
+            
+            // Show warning if balance exists
+            if (currentBalance > 0) {
+                mineRestrictionMsg.style.display = 'block';
+                mineRestrictionMsg.innerHTML = `⚠️ <strong>Click MINE to earn ₦86,000 daily</strong>`;
+            } else {
+                mineRestrictionMsg.style.display = 'none';
+            }
+        }
+        
+        userBalanceElement.textContent = formatCurrency(currentBalance);
+        
+        if (currentBalance > 0 && transactionPIN && currentBalance >= balanceBeforeMine) {
+            balanceOverlay.classList.add('active');
+            balanceOverlayActive = true;
+        } else if (!balanceOverlayActive) {
+            balanceOverlay.classList.remove('active');
+        }
+    }
+
+    function updateSpamWarnings() {
+        spamWarningContainer.innerHTML = '';
+        
+        if (mineClickCount >= MAX_BAN_CLICKS) {
+            const banWarning = document.createElement('div');
+            banWarning.className = 'ban-warning';
+            banWarning.innerHTML = '⛔ ACCOUNT SUSPENDED: Mining button clicked too many times';
+            spamWarningContainer.appendChild(banWarning);
+            return;
+        }
+        
+        if (mineClickCount >= MAX_MINE_CLICKS) {
+            const spamWarning = document.createElement('div');
+            spamWarning.className = 'spam-warning';
+            const remainingClicks = MAX_BAN_CLICKS - mineClickCount;
+            spamWarning.innerHTML = `⚠️ SPAM WARNING: ${remainingClicks} more clicks will result in account suspension`;
+            spamWarningContainer.appendChild(spamWarning);
+        }
+    }
+
+    function showBanWarning() {
+        showModal('ban-warning-modal');
+    }
+
+    function checkMineAvailability() {
+        // Check if banned
+        if (isBanned) {
+            showBanWarning();
+            return;
+        }
+        
+        // Increment click counter
+        mineClickCount++;
+        localStorage.setItem('mineClickCount', mineClickCount.toString());
+        
+        // Update spam warnings
+        updateSpamWarnings();
+        
+        // Check if user has reached ban threshold
+        if (mineClickCount >= MAX_BAN_CLICKS) {
+            isBanned = true;
+            localStorage.setItem('isBanned', 'true');
+            mineBtn.disabled = true;
+            mineBtn.style.opacity = '0.5';
+            showBanWarning();
+            return;
+        }
+        
+        // Show warning if approaching ban
+        if (mineClickCount >= MAX_MINE_CLICKS) {
+            showNotification(`⚠️ WARNING: ${MAX_BAN_CLICKS - mineClickCount} more clicks will result in account suspension!`);
+        }
+        
+        // Check if user already mined this session
+        if (hasMinedThisSession || currentBalance >= MINE_AMOUNT) {
+            triggerHaptic('error');
+            showNotification('⚠️ You can only mine once per session. Complete withdrawal to mine again.');
+            return;
+        }
+
+        // Show mining modal
+        showModal('mine-benefits-modal');
+    }
+
+    function startMineLoading() {
+        hideModal('mine-benefits-modal');
+        showModal('loading-process-modal');
+        
+        const steps = [
+            { text: "1. Encrypting connection to reward protocol...", duration: MINE_LOAD_TIME_MS * 0.2 },
+            { text: "2. Verifying miner credentials with blockchain...", duration: MINE_LOAD_TIME_MS * 0.3 },
+            { text: "3. Initiating secure reward transfer to wallet...", duration: MINE_LOAD_TIME_MS * 0.5 }
+        ];
+
+        let totalTime = 0;
+        steps.forEach((step, index) => {
+            totalTime += step.duration;
+            setTimeout(() => {
+                triggerHaptic('light');
+                processTextElement.textContent = step.text;
+                if (index === steps.length - 1) {
+                    setTimeout(finalizeMineCredit, step.duration);
+                }
+            }, totalTime - step.duration);
+        });
+    }
+
+    function finalizeMineCredit() {
+        // Set balance to exactly 86,000 (ONE-TIME ONLY)
+        currentBalance = MINE_AMOUNT;
+        hasMinedThisSession = true;
+        
+        balanceBeforeMine = currentBalance;
+        
+        // Check if mining transaction already exists
+        const existingMineTransaction = transactionHistory.find(t => t.type === 'Mining Credit' && t.amount === MINE_AMOUNT);
+        
+        if (!existingMineTransaction) {
+            transactionHistory.unshift({
+                id: generateReference(),
+                type: 'Mining Credit',
+                amount: MINE_AMOUNT,
+                date: new Date().toLocaleDateString('en-NG'),
+                time: new Date().toLocaleTimeString('en-NG', {hour: '2-digit', minute:'2-digit', second: '2-digit'}),
+                reference: generateReference(),
+                status: 'Completed'
+            });
+        }
+        
+        localStorage.setItem('bankWalletBalance', currentBalance.toString());
+        localStorage.setItem('hasMinedThisSession', 'true');
+        localStorage.setItem('transactionHistory', JSON.stringify(transactionHistory));
+        
+        hideModal('loading-process-modal');
+        updateMinerStatus();
+        renderTransactionHistory();
+        
+        // NEW NOTIFICATION WITH HAPTICS
+        showNotification('Bank Wallet has sent ₦86,000 to your wallet. Proceed now to withdraw.');
+        
+        if (transactionPIN) {
+            balanceOverlay.classList.add('active');
+            balanceOverlayActive = true;
+        }
+        
+        // Enable withdraw button
+        if (isConnected) {
+            withdrawBtn.disabled = false;
+            withdrawBtn.style.opacity = '1';
+        }
+    }
+
+    // --- WITHDRAWAL FUNCTION (UPDATED) ---
+    function processWithdrawal() {
+        if (!transactionPIN) {
+            triggerHaptic('error');
+            showNotification('🛑 Action Blocked: Please set your 4-digit Transaction PIN first for security.');
+            showPinModal('setup');
+            return;
+        }
+        
+        if (!isConnected) {
+            triggerHaptic('error');
+            showNotification('⚠️ Withdrawal Blocked: Bank Account Connection Status must be "Connected" to proceed.');
+            return;
+        }
+        
+        if (currentBalance <= 0) {
+            triggerHaptic('error');
+            showNotification('❌ Withdrawal Failed: You have no funds to withdraw.');
+            return;
+        }
+
+        // Get today's date in YYYY-MM-DD format for consistent comparison
+        const today = new Date().toISOString().split('T')[0];
+        
+        // Check if we already have a withdrawal receipt for today
+        const existingWithdrawalToday = transactionHistory.find(t => 
+            t.type === 'Withdrawal Debit' && 
+            t.date === today &&
+            t.status === 'Pending'
+        );
+        
+        if (existingWithdrawalToday) {
+            // If already have a receipt for today, just redirect to withdraw.html
+            showNotification('📄 Today\'s withdrawal receipt already exists. Redirecting...');
+            setTimeout(() => {
+                window.location.href = 'withdraw.html';
+            }, 300);
+            return;
+        }
+        
+        // Create a new pending withdrawal receipt
+        const withdrawalAmount = currentBalance;
+        const withdrawalReference = generateReference();
+        
+        const newWithdrawal = {
+            id: withdrawalReference,
+            type: 'Withdrawal Debit',
+            amount: withdrawalAmount,
+            date: today,
+            time: new Date().toLocaleTimeString('en-NG', {hour: '2-digit', minute:'2-digit', second: '2-digit'}),
+            reference: withdrawalReference,
+            status: 'Pending', // Always Pending for decoration
+            note: 'Withdrawal request submitted. Funds will be processed within 24 hours.'
+        };
+        
+        // Add to transaction history
+        transactionHistory.unshift(newWithdrawal);
+        
+        // Store today's withdrawal date to prevent multiple receipts per day
+        localStorage.setItem('lastWithdrawalDate', today);
+        localStorage.setItem('transactionHistory', JSON.stringify(transactionHistory));
+        
+        // Reset mining session
+        hasMinedThisSession = false;
+        localStorage.setItem('hasMinedThisSession', 'false');
+        
+        // Set withdrawal flag
+        hasMadeFirstWithdrawal = true;
+        localStorage.setItem('hasMadeFirstWithdrawal', 'true');
+        
+        // Store withdrawal details for receipt page
+        localStorage.setItem('lastWithdrawalAmount', withdrawalAmount.toString());
+        localStorage.setItem('lastWithdrawalReference', withdrawalReference);
+        localStorage.setItem('lastWithdrawalDate', today);
+        localStorage.setItem('lastWithdrawalTime', new Date().toLocaleTimeString('en-NG', {hour: '2-digit', minute:'2-digit', second: '2-digit'}));
+        localStorage.setItem('lastWithdrawalStatus', 'Pending');
+        
+        // Also store bank details for receipt
+        const bankName = localStorage.getItem('bankWalletSelectedBank') || 'N/A';
+        const accountNumber = localStorage.getItem('bankWalletAccount') || '0000000000';
+        localStorage.setItem('lastWithdrawalBank', bankName);
+        localStorage.setItem('lastWithdrawalAccount', accountNumber);
+        
+        // Update balance to zero
+        currentBalance = 0;
+        localStorage.setItem('bankWalletBalance', '0');
+        localStorage.setItem('transactionHistory', JSON.stringify(transactionHistory));
+        
+        // Reset spam counters
+        mineClickCount = 0;
+        localStorage.setItem('mineClickCount', '0');
+        
+        // Update UI
+        updateMinerStatus();
+        renderTransactionHistory();
+        
+        // Show pending notification
+        showNotification('⏳ Withdrawal submitted! Redirecting...');
+        
+        // Redirect to withdraw.html
+        setTimeout(() => {
+            window.location.href = 'withdraw.html';
+        }, 300);
+    }
+
+    function renderTransactionHistory() {
+        if (transactionHistory.length === 0) {
+            transactionListElement.innerHTML = '<p style="font-size: 14px; color: var(--text-muted); text-align: center; padding: 25px; background: rgba(255,255,255,0.03); border-radius: 10px;">No recent transactions found. Start mining to see activity here.</p>';
+            return;
+        }
+
+        const recentHistory = transactionHistory.slice(0, 5);
+        transactionListElement.innerHTML = '';
+
+        recentHistory.forEach((item, index) => {
+            const amountClass = item.type.includes('Credit') ? 'credit' : 'debit';
+            const amountText = item.type.includes('Credit') ? `+${formatCurrency(item.amount)}` : `-${formatCurrency(item.amount)}`;
+            
+            const historyHTML = `
+                <div class="history-item" onclick="triggerHaptic('light'); showReceiptModal(${index})">
+                    <div class="history-info">
+                        <span class="history-type">${item.type}</span>
+                        <p style="font-size: 13px; color: var(--text-muted); margin-top: 5px;">${item.date} at ${item.time}</p>
+                    </div>
+                    <span class="history-amount ${amountClass}">${amountText}</span>
+                </div>
+            `;
+            transactionListElement.innerHTML += historyHTML;
+        });
+    }
+
+    function showTransactionHistory() {
+        const fullList = document.getElementById('full-transaction-list');
+        if (transactionHistory.length === 0) {
+            fullList.innerHTML = '<p style="font-size: 14px; color: var(--text-muted); text-align: center; padding: 30px; background: rgba(255,255,255,0.03); border-radius: 10px;">No transaction history found. Start mining to see your earnings history.</p>';
+        } else {
+            fullList.innerHTML = '';
+            transactionHistory.forEach((item, index) => {
+                const amountClass = item.type.includes('Credit') ? 'credit' : 'debit';
+                const amountText = item.type.includes('Credit') ? `+${formatCurrency(item.amount)}` : `-${formatCurrency(item.amount)}`;
+                
+                fullList.innerHTML += `
+                    <div class="history-item" onclick="triggerHaptic('light'); showReceiptModal(${index})">
+                        <div class="history-info">
+                            <span class="history-type">${item.type}</span>
+                            <p style="font-size: 13px; color: var(--text-muted); margin-top: 5px;">${item.date} at ${item.time}</p>
+                        </div>
+                        <span class="history-amount ${amountClass}">${amountText}</span>
+                    </div>
+                `;
+            });
+        }
+        showModal('all-history-modal');
+    }
+    
+    function showReceiptModal(index) {
+        const item = transactionHistory[index];
+        const receiptDetails = document.getElementById('receipt-details');
+        
+        const amountDisplay = item.type.includes('Credit') 
+            ? `<span style="color:var(--primary); font-weight:800; font-size: 20px;">+${formatCurrency(item.amount)}</span>` 
+            : `<span style="color:#ff5e5e; font-weight:800; font-size: 20px;">-${formatCurrency(item.amount)}</span>`;
+
+        // For Withdrawal Debit transactions, always show as Pending
+        let statusColor = item.type === 'Withdrawal Debit' ? 'var(--warning-yellow)' : 'var(--primary)';
+        let statusIcon = item.type === 'Withdrawal Debit' ? '⏳' : '✅';
+
+        // For mining credits, show as completed
+        if (item.type === 'Mining Credit') {
+            statusColor = 'var(--primary)';
+            statusIcon = '✅';
+        }
+        
+        receiptDetails.innerHTML = `
+            <div class="receipt-detail">
+                <span class="receipt-label">Transaction Type</span>
+                <span class="receipt-value">${item.type}</span>
+            </div>
+            <div class="receipt-detail">
+                <span class="receipt-label">Amount</span>
+                <span class="receipt-value">${amountDisplay}</span>
+            </div>
+            <div class="receipt-detail">
+                <span class="receipt-label">Date & Time</span>
+                <span class="receipt-value">${item.date} ${item.time}</span>
+            </div>
+            <div class="receipt-detail">
+                <span class="receipt-label">Reference ID</span>
+                <span class="receipt-value" style="font-family: monospace; font-size: 14px;">${item.reference}</span>
+            </div>
+            <div class="receipt-detail">
+                <span class="receipt-label">Status</span>
+                <span class="receipt-value" style="color:${statusColor}; font-weight: 800;">${statusIcon} ${item.status}</span>
+            </div>
+            <div class="receipt-detail" style="margin-top: 20px; padding-top: 20px; border-top: 2px solid var(--border);">
+                <span class="receipt-label">Need Help?</span>
+                <span class="receipt-value">
+                    <button onclick="showAgentModal()" style="background: var(--telegram-blue); color: white; border: none; padding: 8px 15px; border-radius: 6px; font-size: 12px; font-weight: 600; cursor: pointer;">
+                        Contact Support
+                    </button>
+                </span>
+            </div>
+        `;
+        showModal('receipt-modal');
+    }
+
+    function showWelcomeMessage() {
+        const isFirstVisit = localStorage.getItem('isFirstVisit') !== 'false';
+        
+        if (isFirstVisit) {
+            welcomeModalTitle.textContent = `🚀 Welcome to Bank Wallet Pro!`;
+            welcomeMessageText.innerHTML = `
+                <strong>Your account is ready for earnings!</strong><br><br>
+                Discover passive income by tapping <strong>MINE</strong> to activate your <strong>Free Miner</strong> and receive your first daily credit of <strong>${formatCurrency(MINE_AMOUNT)}</strong>.<br><br>
+                <em>For any assistance, use the support buttons at the bottom right.</em>
+            `;
+            showModal('welcome-modal');
+            localStorage.setItem('isFirstVisit', 'false');
+            
+        } else {
+            welcomeModalTitle.textContent = `👋 Welcome Back, ${userName.split(' ')[0]}!`;
+            let message = '';
+            
+            if (currentBalance > 0 && isConnected) {
+                message = `
+                    <strong>You currently have ${formatCurrency(currentBalance)} ready for withdrawal!</strong><br><br>
+                    Your bank connection is <span style="color: var(--primary);">active and verified</span>.<br><br>
+                    Secure your earnings now by proceeding to <strong>WITHDRAW</strong>.
+                `;
+                document.getElementById('welcome-modal-action-btn').textContent = "💰 Proceed to Withdrawal";
+                document.getElementById('welcome-modal-action-btn').onclick = processWithdrawal;
+
+            } else if (currentBalance > 0 && !isConnected) {
+                message = `
+                    <strong>You have ${formatCurrency(currentBalance)} pending!</strong><br><br>
+                    We are establishing a secure connection to your bank. The <strong>WITHDRAW</strong> button will activate when status shows "Connected".<br><br>
+                    Estimated time: <span style="color: var(--warning-yellow);">2-8 seconds</span>.
+                `;
+                document.getElementById('welcome-modal-action-btn').textContent = "⏳ Continue to Dashboard";
+                document.getElementById('welcome-modal-action-btn').onclick = dismissWelcomeModal;
+
+            } else {
+                message = `
+                    <strong>Your account is settled and ready!</strong><br><br>
+                    Tap <strong>MINE</strong> to begin your daily cycle and earn your next credit of <strong>${formatCurrency(MINE_AMOUNT)}</strong>.<br><br>
+                    Need help? Contact our 24/7 support agents.
+                `;
+                document.getElementById('welcome-modal-action-btn').textContent = "⚡ Continue to Dashboard";
+                document.getElementById('welcome-modal-action-btn').onclick = dismissWelcomeModal;
+            }
+            
+            welcomeMessageText.innerHTML = message;
+            showModal('welcome-modal');
+        }
+    }
+
+    function dismissWelcomeModal() {
+        hideModal('welcome-modal');
+    }
+
+    let currentMinerSlide = 0;
+    function nextMinerSlide() {
+        triggerHaptic('light');
+        const slides = document.querySelectorAll('.miner-slide');
+        const dots = document.querySelectorAll('.miner-dot');
+        const nextBtn = document.getElementById('miner-next-btn');
+
+        slides[currentMinerSlide].classList.remove('active');
+        dots[currentMinerSlide].classList.remove('active');
+
+        currentMinerSlide++;
+
+        if (currentMinerSlide >= slides.length) {
+            hideModal('miner-update-modal');
+            currentMinerSlide = 0;
+            return;
+        }
+
+        slides[currentMinerSlide].classList.add('active');
+        dots[currentMinerSlide].classList.add('active');
+
+        if (currentMinerSlide === slides.length - 1) {
+            nextBtn.textContent = "Got It";
+            nextBtn.style.background = "linear-gradient(135deg, var(--primary) 0%, var(--primary-hover) 100%)";
+        }
+    }
+
+    function checkMinerUpgradeStatus() {
+        if (!hasMadeFirstWithdrawal) {
+            triggerHaptic('error');
+            document.getElementById('upgrade-locked-message').innerHTML = `
+                Please make your first successful withdrawal to link your bank account and unlock the ability to purchase higher-tier miners.<br><br>
+                <strong>Need assistance?</strong> Contact our support agents for help with your first withdrawal.
+            `;
+            showModal('upgrade-locked-modal');
+        } else {
+            showNotification("💎 Upgrade logic goes here! You are unlocked for premium miners.");
+        }
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+        loadUserData();
+        setupPinInputListeners(pinInput, pinSubmitBtn);
+        setupPinInputListeners(viewBalancePinInput, viewBalanceSubmitBtn);
+        
+        // Add smooth scrolling
+        document.querySelector('.app').style.scrollBehavior = 'smooth';
+    });
+
+    // Update miner status periodically
+    setInterval(updateMinerStatus, 10000);
+    setTimeout(updateMinerStatus, 500);
+    
+    // Add floating buttons auto-hide effect
+    document.addEventListener('scroll', () => {
+        const buttons = document.querySelector('.agent-contact-buttons');
+        if (window.scrollY > 50) {
+            buttons.style.opacity = '0.7';
+            buttons.style.transform = 'translateY(10px)';
+        } else {
+            buttons.style.opacity = '0.9';
+            buttons.style.transform = 'translateY(0)';
+        }
+    });
+</script>
+</body>
+</html>
